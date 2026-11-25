@@ -57,71 +57,81 @@ def test_product_list_view(client):
 @pytest.mark.django_db
 def test_product_detail_view(client):
     product = ProductFactory(name="Detail Product")
-    
+
     url = reverse('shop:product_detail', args=[product.pk])
     response = client.get(url)
-    
+
     assert response.status_code == 200
     assert product.name in response.content.decode()
 
 @pytest.mark.django_db
 def test_cart_add_view(client):
     product = ProductFactory(name="Cart Product")
-    
+
     url = reverse('shop:cart_add', args=[product.id])
+
     response = client.get(url)
-    
+    assert response.status_code == 405
+
+    response = client.post(url)
+
     assert response.status_code == 302
     assert response.url == reverse('shop:cart_detail')
+
+    cart = client.session.get('cart', {})
+    assert str(product.id) in cart
+    assert cart[str(product.id)]['quantity'] == 1
+
 
 @pytest.mark.django_db
 def test_cart_remove_view(client):
     product = ProductFactory(name="Remove Product")
-    
-    client.get(reverse('shop:cart_add', args=[product.id]))
-    
-    url = reverse('shop:cart_remove', args=[product.id])
-    response = client.get(url)
-    
+
+    add_url = reverse('shop:cart_add', args=[product.id])
+    remove_url = reverse('shop:cart_remove', args=[product.id])
+
+    client.post(add_url)
+
+    cart = client.session.get('cart', {})
+    assert str(product.id) in cart
+
+    response = client.get(remove_url)
+    assert response.status_code == 405
+
+    response = client.post(remove_url)
+
     assert response.status_code == 302
     assert response.url == reverse('shop:cart_detail')
 
+    cart = client.session.get('cart', {})
+    assert str(product.id) not in cart
 
 @pytest.mark.django_db
 class TestStockManagement:
 
-    def test_stock_decreases_on_purchase(self):
-        """
-        تست می‌کند که وقتی محصولی خریداری می‌شود، موجودی آن دقیقاً به اندازه تعداد خریداری شده کم شود.
-        """
+    def test_stock_decreases_correctly(self):
+        product = ProductFactory(stock=10)
 
-        product = ProductFactory(name="Test Product", stock=10, price=1000)
+        product.decrease_stock(3)
 
-        purchase_quantity = 3
-        product.stock -= purchase_quantity
-        product.save()
-
+        product.refresh_from_db()
         assert product.stock == 7
 
-    def test_prevent_buying_more_than_available_stock(self):
-        """
-        تست می‌کند که اگر مشتری بیشتر از موجودی بخواهد، سیستم خطا بدهد.
-        """
-        product = ProductFactory(name="Limited Product", stock=2)
-        requested_quantity = 5
+    def test_prevent_decreasing_more_than_available_stock(self):
+        product = ProductFactory(stock=2)
 
-        with pytest.raises(ValueError) as excinfo:
-            if requested_quantity > product.stock:
-                raise ValueError("Not enough stock available!")
-        
-        assert "Not enough stock available!" in str(excinfo.value)
+        with pytest.raises(ValidationError):
+            product.decrease_stock(5)
 
-    def test_stock_cannot_be_negative(self):
-        """
-        تست می‌کند که موجودی محصول هرگز نباید منفی شود.
-        """
-        product = ProductFactory(name="Negative Test", stock=1)
+        product.refresh_from_db()
+        assert product.stock == 2
 
-        product.stock -= 5 
+    @pytest.mark.parametrize("quantity", [0, -1, -5])
+    def test_stock_decrease_rejects_non_positive_quantity(self, quantity):
+        product = ProductFactory(stock=10)
 
-        assert product.stock < 0
+        with pytest.raises(ValidationError):
+            product.decrease_stock(quantity)
+
+        product.refresh_from_db()
+        assert product.stock == 10

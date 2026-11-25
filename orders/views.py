@@ -12,48 +12,12 @@ from django.views import View
 from django.http import HttpResponseRedirect
 from .models import Order, OrderItem
 from shop.models import Product
-from shop.cart import Cart
 from django.conf import settings
 from django.utils import timezone
 from .access import get_accessible_order
 
 
 logger = logging.getLogger(__name__)
-
-def order_create(request):
-    cart = Cart(request)
-    if not cart.is_empty():
-        user = request.user if request.user.is_authenticated else None
-
-        order = Order.objects.create(
-            user=user,
-            first_name=request.POST.get('first_name', ''),
-            last_name=request.POST.get('last_name', ''),
-            email=request.POST.get('email', ''),
-            address=request.POST.get('address', ''),
-            city=request.POST.get('city', ''),
-            postcode=request.POST.get('postcode', ''),
-            phone_number=request.POST.get('phone_number', ''),
-            province=request.POST.get('province', ''),
-            status='pending',
-            paid=False,
-            total_price=cart.get_total_price()
-        )
-
-        for item in cart:
-            OrderItem.objects.create(
-                order=order,
-                product=item['product'],
-                price_at_purchase=item['price'],
-                quantity=item['quantity']
-            )
-
-        cart.clear()
-
-        return redirect('orders:payment_start', order_id=order.id)
-    
-    messages.error(request, "سبد خرید شما خالی است.")
-    return redirect('shop:product_list')
 
 def payment_start(request, order_id):
     if (

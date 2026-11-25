@@ -323,7 +323,7 @@ def test_create_order_with_zero_price():
 @pytest.mark.django_db
 def test_create_order_with_negative_price():
     product = ProductFactory(
-            price=0,
+            price=-100,
             stock=10,
             is_available=True,
         )
