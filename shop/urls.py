@@ -6,12 +6,12 @@ from .api_cart_views import CartAPIView, CartAddAPIView
 app_name = 'shop'
 
 urlpatterns = [
-
     path('', views.home, name='home'),
     path('api/products/', ProductListAPIView.as_view(), name='product_list_api'),
     path('api/products/<int:pk>/', ProductDetailAPIView.as_view(), name='product_detail_api'),
     path('products/', views_product.product_list, name='product_list'),
     path('product/<int:pk>/', views_product.product_detail, name='product_detail'),
+    path('category/<slug:category_slug>/',views_product.category_products,name='category_products'),
     path('cart/add/<int:product_id>/', views_cart.cart_add, name='cart_add'),
     path('cart/update/<int:product_id>/', views_cart.cart_update, name='cart_update'),
     path('cart/remove/<int:product_id>/', views_cart.cart_remove, name='cart_remove'),

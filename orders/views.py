@@ -15,6 +15,7 @@ from shop.models import Product
 from django.conf import settings
 from django.utils import timezone
 from .access import get_accessible_order
+from django.contrib.auth.decorators import login_required
 
 
 logger = logging.getLogger(__name__)
@@ -485,4 +486,19 @@ def order_cancel(request, order_id):
     return redirect(
         "orders:order_success",
         order_id=order.id,
+    )
+
+@login_required
+def my_orders_page(request):
+    orders = (
+        Order.objects
+        .filter(user=request.user)
+        .prefetch_related("items__product")
+        .order_by("-created")
+    )
+
+    return render(
+        request,
+        "orders/my_orders.html",
+        {"orders": orders},
     )

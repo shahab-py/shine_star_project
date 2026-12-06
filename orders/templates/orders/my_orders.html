@@ -1,0 +1,206 @@
+
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}سفارش‌های من | Shine Star{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+
+    <h2 class="text-center mb-5">سفارش‌های من</h2>
+
+    {% if orders %}
+
+        {% for order in orders %}
+            <div class="card shadow-sm border-0 rounded-4 mb-4">
+                <div class="card-body p-4">
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                        <div>
+                            <h5 class="mb-2">
+                                سفارش شماره {{ order.id }}
+                            </h5>
+                            <small class="text-muted">
+                                {{ order.created|date:"Y/m/d - H:i" }}
+                            </small>
+                        </div>
+
+                        <div class="mt-2 mt-md-0">
+                            {% if order.status == 'pending' %}
+                                <span class="badge bg-warning text-dark p-2">
+                                    در انتظار پرداخت
+                                </span>
+
+                            {% elif order.status == 'paid' %}
+                                <span class="badge bg-success p-2">
+                                    پرداخت تأیید شد
+                                </span>
+
+                            {% elif order.status == 'processing' %}
+                                <span class="badge bg-info text-dark p-2">
+                                    در حال آماده‌سازی
+                                </span>
+
+                            {% elif order.status == 'shipped' %}
+                                <span class="badge bg-primary p-2">
+                                    ارسال شده
+                                </span>
+
+                            {% elif order.status == 'delivered' %}
+                                <span class="badge bg-success p-2">
+                                    تحویل شده
+                                </span>
+
+                            {% elif order.status == 'cancelled' %}
+                                <span class="badge bg-secondary p-2">
+                                    لغو شده
+                                </span>
+
+                            {% elif order.status == 'expired' %}
+                                <span class="badge bg-secondary p-2">
+                                    مهلت پرداخت به پایان رسیده
+                                </span>
+
+                            {% elif order.status == 'payment_review' %}
+                                <span class="badge bg-warning text-dark p-2">
+                                    نیازمند بررسی پرداخت
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <h6 class="mb-3">محصولات سفارش:</h6>
+
+                    {% for item in order.items.all %}
+                        <div class="d-flex justify-content-between align-items-center py-2">
+                            <div>
+                                {{ item.product.name }}
+                                <small class="text-muted">
+                                    ({{ item.quantity }} عدد)
+                                </small>
+                            </div>
+
+                            <div class="text-nowrap">
+                                {{ item.price_at_purchase|floatformat:0|intcomma }}
+                                تومان
+                            </div>
+                        </div>
+                    {% endfor %}
+
+                    <hr>
+
+                    <div class="d-flex justify-content-between align-items-center fw-bold">
+                        <span>مبلغ کل:</span>
+                        <span class="text-nowrap">
+                            {{ order.total_price|floatformat:0|intcomma }} تومان
+                        </span>
+                    </div>
+
+                    {% if order.status == 'payment_review' %}
+                        <div class="alert alert-warning mt-3 mb-0">
+                            پرداخت تأیید شده است، اما سفارش برای بررسی
+                            موجودی یا تکمیل فرایند نیازمند بررسی است.
+                        </div>
+
+                    {% elif order.status == 'pending' %}
+                        <div class="alert alert-warning mt-3 mb-0">
+                            پرداخت این سفارش هنوز تأیید نشده است.
+                        </div>
+
+                    {% elif order.status == 'expired' %}
+                        <div class="alert alert-secondary mt-3 mb-0">
+                            مهلت پرداخت این سفارش به پایان رسیده است.
+                        </div>
+
+                    {% elif order.status == 'cancelled' %}
+                        <div class="alert alert-secondary mt-3 mb-0">
+                            این سفارش لغو شده است.
+                        </div>
+
+                    {% else %}
+
+                        <div class="mt-4">
+                            <h6 class="mb-3">مراحل سفارش</h6>
+
+                            <div class="d-flex justify-content-between text-center small">
+
+                                <div class="flex-fill
+                                    {% if order.status == 'paid' or order.status == 'processing' or order.status == 'shipped' or order.status == 'delivered' %}
+                                        text-success
+                                    {% else %}
+                                        text-muted
+                                    {% endif %}">
+                                    <div class="mb-1">●</div>
+                                    پرداخت
+                                </div>
+
+                                <div class="flex-fill
+                                    {% if order.status == 'processing' or order.status == 'shipped' or order.status == 'delivered' %}
+                                        text-success
+                                    {% else %}
+                                        text-muted
+                                    {% endif %}">
+                                    <div class="mb-1">●</div>
+                                    آماده‌سازی
+                                </div>
+
+                                <div class="flex-fill
+                                    {% if order.status == 'shipped' or order.status == 'delivered' %}
+                                        text-success
+                                    {% else %}
+                                        text-muted
+                                    {% endif %}">
+                                    <div class="mb-1">●</div>
+                                    ارسال
+                                </div>
+
+                                <div class="flex-fill
+                                    {% if order.status == 'delivered' %}
+                                        text-success
+                                    {% else %}
+                                        text-muted
+                                    {% endif %}">
+                                    <div class="mb-1">●</div>
+                                    تحویل
+                                </div>
+
+                            </div>
+                        </div>
+
+                    {% endif %}
+
+                    <div class="mt-4">
+                        <a href="{% url 'orders:order_success' order.id %}"
+                           class="btn btn-outline-primary btn-sm">
+                            جزئیات سفارش
+                        </a>
+                    </div>
+
+                </div>
+            </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body text-center py-5">
+                <h5>هنوز سفارشی ثبت نکرده‌اید.</h5>
+
+                <p class="text-muted mt-3">
+                    سفارش‌های شما پس از ثبت در این صفحه نمایش داده می‌شوند.
+                </p>
+
+                <a href="{% url 'shop:product_list' %}"
+                   class="btn btn-primary mt-2">
+                    مشاهده محصولات
+                </a>
+            </div>
+        </div>
+
+    {% endif %}
+
+</div>
+{% endblock %}

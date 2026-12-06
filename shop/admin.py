@@ -1,7 +1,8 @@
 from django.contrib import admin
 from django.utils.html import format_html
-from .models import Category, Product
+from .models import Category, Product, Banner
 from orders.models import Order, OrderItem
+
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
@@ -31,3 +32,18 @@ class ProductAdmin(admin.ModelAdmin):
         text = 'موجود' if obj.stock > 0 else 'ناموجود'
         return format_html('<b style="color: {};">{}</b>', color, text)
     status_tag.short_description = 'وضعیت انبار'
+
+@admin.register(Banner)
+class BannerAdmin(admin.ModelAdmin):
+    list_display = [
+        'title',
+        'is_active',
+        'display_order',
+        'start_at',
+        'end_at',
+    ]
+
+    list_filter = ['is_active']
+    search_fields = ['title', 'subtitle']
+    list_editable = ['is_active', 'display_order']
+    ordering = ['display_order', '-id']

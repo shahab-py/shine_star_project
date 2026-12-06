@@ -12,6 +12,7 @@ urlpatterns = [
     path('cancel/<int:order_id>/',views.order_cancel,name='order_cancel',),
     path('payment/start/<int:order_id>/', views.payment_start, name='payment_start'),
     path('payment/verify/<int:order_id>/', views.payment_verify, name='payment_verify'),
-    path('my-orders/', api_views.OrderListView.as_view(), name='order-list'),
+    path('my-orders/', api_views.OrderListView.as_view(), name='order-list'),path('my-orders-page/', views.my_orders_page, name='my_orders_page'),
+
 
 ]

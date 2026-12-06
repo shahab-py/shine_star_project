@@ -4,40 +4,44 @@
 {% block title %}{{ product.name }} | Shine Star{% endblock %}
 
 {% block content %}
+
 <style>
-    /* استایل‌های اختصاصی برای صفحه جزئیات محصول */
     .product-image-container {
         position: relative;
         overflow: hidden;
-        border-radius: 20px;
-        background-color: #fff;
-        transition: transform 0.3s ease;
+        border: 1px solid var(--shine-border);
+        border-radius: 24px;
+        background: linear-gradient(145deg, #FFF9FC, #FCEAF1);
+        transition: box-shadow 0.3s ease;
     }
-    
+
     .product-image-container:hover {
-        transform: scale(1.02);
+        box-shadow: 0 12px 30px rgba(185, 79, 124, 0.10);
     }
 
     .product-image {
         width: 100%;
         height: auto;
         max-height: 600px;
-        object-fit: cover;
+        object-fit: contain;
+        padding: 20px;
         display: block;
     }
 
     .price-tag {
         font-size: 2rem;
-        font-weight: 700;
-        color: var(--shine-primary); /* استفاده از متغیر Rose Gold که در base تعریف کردید */
+        font-weight: 800;
+        color: var(--shine-deep);
     }
 
     .category-badge {
         background-color: var(--shine-pink);
-        color: var(--shine-primary);
-        padding: 5px 15px;
+        color: var(--shine-deep);
+        border: 1px solid var(--shine-border);
+        padding: 7px 16px;
         border-radius: 50px;
         font-size: 0.9rem;
+        font-weight: 600;
         display: inline-block;
         margin-bottom: 1rem;
     }
@@ -45,27 +49,29 @@
     .btn-add-to-cart {
         background-color: var(--shine-primary);
         color: white;
-        border: none;
+        border: 1px solid var(--shine-primary);
         padding: 12px 35px;
-        border-radius: 12px;
-        font-weight: 600;
+        border-radius: 50px;
+        font-weight: 700;
         transition: all 0.3s ease;
-        box-shadow: 0 4px 15px rgba(212, 163, 115, 0.3);
+        box-shadow: 0 5px 15px rgba(217, 107, 152, 0.18);
     }
 
     .btn-add-to-cart:hover {
-        background-color: #c28e5a;
+        background-color: var(--shine-deep);
+        border-color: var(--shine-deep);
         color: white;
         transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(212, 163, 115, 0.4);
+        box-shadow: 0 8px 20px rgba(185, 79, 124, 0.22);
     }
 
     .btn-wishlist {
-        border: 1px solid #ddd;
-        color: #888;
+        border: 1px solid var(--shine-border);
+        color: var(--shine-deep);
+        background-color: white;
         width: 55px;
         height: 55px;
-        border-radius: 12px;
+        border-radius: 15px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -73,16 +79,21 @@
     }
 
     .btn-wishlist:hover {
-        color: #e74c3c;
-        border-color: #e74c3c;
-        background-color: #fff5f5;
+        color: var(--shine-deep);
+        border-color: var(--shine-primary);
+        background-color: var(--shine-pink);
     }
 
     .description-section {
         background-color: white;
         padding: 25px;
-        border-radius: 20px;
-        box-shadow: 0 5px 15px rgba(0,0,0,0.03);
+        border: 1px solid var(--shine-border);
+        border-radius: 22px;
+        box-shadow: 0 5px 20px rgba(185, 79, 124, 0.06);
+    }
+
+    .description-section h5 {
+        color: var(--shine-brown);
     }
 
     .breadcrumb {
@@ -92,10 +103,39 @@
     }
 
     .breadcrumb-item a {
-        color: var(--shine-primary);
+        color: var(--shine-deep);
         text-decoration: none;
+        transition: color 0.2s ease;
+    }
+
+    .breadcrumb-item a:hover {
+        color: var(--shine-primary);
+    }
+
+    .breadcrumb-item.active {
+        color: var(--shine-text) !important;
+    }
+
+    .product-detail-features i {
+        color: var(--shine-primary);
+    }
+
+    @media (max-width: 767px) {
+        .product-image {
+            max-height: 450px;
+            padding: 15px;
+        }
+
+        .price-tag {
+            font-size: 1.7rem;
+        }
+
+        .description-section {
+            padding: 20px;
+        }
     }
 </style>
+
 
 <div class="container mt-4">
     <!-- Breadcrumb -->

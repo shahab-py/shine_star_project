@@ -1,7 +1,7 @@
 from django.shortcuts import render, redirect
 from orders.models import OrderItem
 from orders.forms import OrderCreateForm
-from .models import Product
+from .models import Product, Banner, Category
 from django.shortcuts import render, get_object_or_404, redirect
 from django.http import HttpResponseRedirect, HttpResponse
 from .cart import Cart
@@ -13,8 +13,15 @@ def product_list(request):
 
 
 def home(request):
-    products = Product.objects.all() 
-    return render(request, 'shop/home.html', {'products': products})
+    products = Product.objects.all()
+    banners = Banner.objects.filter(is_active=True)
+    categories = Category.objects.all()
+
+    return render(request, 'shop/home.html', {
+        'products': products,
+        'banners': banners,
+        'categories': categories,
+    })
 
 
 def product_detail(request, pk):

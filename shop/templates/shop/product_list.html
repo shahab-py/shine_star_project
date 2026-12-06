@@ -1,55 +1,72 @@
 {% extends "base.html" %}
 {% load humanize %}
 
-{% block title %}محصولات جدید | Shine Star{% endblock %}
+{% block title %}
+    {% if category %}
+        {{ category.name }} | Shine Star
+    {% else %}
+        محصولات جدید | Shine Star
+    {% endif %}
+{% endblock %}
 
 {% block content %}
 <style>
-    /* استایل‌های اختصاصی برای لیست محصولات لوکس */
+
     .section-title {
         position: relative;
         display: inline-block;
         margin-bottom: 3rem;
+        color: var(--shine-brown);
+        font-weight: 800;
     }
+
     .section-title::after {
         content: '';
         position: absolute;
         bottom: -10px;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 50px;
+        right: 50%;
+        transform: translateX(50%);
+        width: 55px;
         height: 3px;
+        border-radius: 10px;
         background-color: var(--shine-primary);
     }
 
     .product-card {
-        border: none;
-        border-radius: 20px;
+        height: 100%;
+        border: 1px solid var(--shine-border) !important;
+        border-radius: 22px;
         overflow: hidden;
-        transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
         background: #fff;
+        box-shadow: 0 5px 20px rgba(185, 79, 124, 0.055) !important;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
     }
 
     .product-card:hover {
-        transform: translateY(-12px);
-        box-shadow: 0 15px 35px rgba(0,0,0,0.1) !important;
+        transform: translateY(-7px);
+        box-shadow: 0 16px 35px rgba(185, 79, 124, 0.13) !important;
     }
 
     .image-container {
         position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         overflow: hidden;
         height: 280px;
+        background: linear-gradient(145deg, #FFF9FC, #FCEAF1);
     }
 
     .image-container img {
         width: 100%;
         height: 100%;
-        object-fit: cover;
-        transition: transform 0.6s ease;
+        object-fit: contain;
+        padding: 18px;
+        transition: transform 0.45s ease;
     }
 
     .product-card:hover .image-container img {
-        transform: scale(1.1);
+        transform: scale(1.055);
     }
 
     .card-body {
@@ -57,54 +74,100 @@
     }
 
     .product-name {
-        font-size: 1.15rem;
-        font-weight: 700;
-        color: var(--shine-dark);
+        font-size: 1.05rem;
+        font-weight: 800;
+        color: var(--shine-brown);
         margin-bottom: 0.5rem;
-        height: 2.8rem; /* برای یکسان سازی ارتفاع عنوان‌ها */
+        height: 2.8rem;
         overflow: hidden;
         display: -webkit-box;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
+        line-height: 1.8;
+        transition: color 0.25s ease;
+    }
+
+    .product-card a:hover .product-name {
+        color: var(--shine-deep);
     }
 
     .product-price {
-        color: var(--shine-primary);
-        font-weight: 700;
-        font-size: 1.2rem;
+        color: var(--shine-deep);
+        font-weight: 800;
+        font-size: 1.15rem;
     }
 
     .btn-view {
         border: 1px solid var(--shine-primary);
-        color: var(--shine-primary);
-        border-radius: 10px;
+        color: var(--shine-deep);
+        background: #fff;
+        border-radius: 50px;
         font-weight: 600;
-        transition: all 0.3s ease;
+        padding: 7px 12px;
+        transition: all 0.25s ease;
     }
 
     .btn-view:hover {
         background-color: var(--shine-primary);
+        border-color: var(--shine-primary);
         color: white;
     }
 
     .btn-add-quick {
-        background-color: var(--shine-pink);
-        color: var(--shine-primary);
-        border: none;
-        border-radius: 10px;
-        padding: 8px;
-        transition: all 0.3s ease;
+        background-color: var(--shine-primary);
+        color: white;
+        border: 1px solid var(--shine-primary);
+        border-radius: 50px;
+        padding: 7px;
+        transition: all 0.25s ease;
     }
 
     .btn-add-quick:hover {
-        background-color: var(--shine-primary);
+        background-color: var(--shine-deep);
+        border-color: var(--shine-deep);
         color: white;
+        box-shadow: 0 5px 14px rgba(217, 107, 152, 0.2);
+    }
+
+    .product-card .badge {
+        border-radius: 50px;
+        font-weight: 600;
+        padding: 7px 10px;
+    }
+
+    .product-card .badge.bg-light.text-success {
+        color: #397A60 !important;
+        background-color: #EDF7F1 !important;
+        border-color: #D5EBDD !important;
+    }
+
+    .product-card .badge.bg-light.text-danger {
+        color: #B94F7C !important;
+        background-color: #FCEAF1 !important;
+        border-color: #F1DCE6 !important;
+    }
+
+    @media (max-width: 575px) {
+        .image-container {
+            height: 250px;
+        }
+
+        .card-body {
+            padding: 1.2rem;
+        }
     }
 </style>
 
+
 <div class="container my-5">
     <div class="text-center">
-        <h2 class="section-title fw-bold">محصولات جدید Shine Star</h2>
+        <h2 class="section-title fw-bold">
+            {% if category %}
+                محصولات {{ category.name }}
+            {% else %}
+                محصولات جدید Shine Star
+            {% endif %}
+        </h2>
     </div>
     
     <div class="row g-4">
@@ -122,9 +185,12 @@
 
         <!-- بخش محتوا -->
         <div class="card-body d-flex flex-column">
-            <a href="{% url 'shop:product_detail' product.pk %}" class="text-decoration-none">
-                <h5 class="product-name">{{ product.name }}</h5>
-            </a>
+           <a href="{% url 'shop:product_detail' product.pk %}"
+                class="text-decoration-none">
+                    <h5 class="product-name mb-2">
+                        {{ product.name }}
+                    </h5>
+                </a>
             
             <p class="text-muted small mb-3" style="height: 3rem; overflow: hidden;">
                 {{ product.description|truncatechars:50 }}

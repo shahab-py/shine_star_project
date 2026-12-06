@@ -52,5 +52,53 @@ class Product(models.Model):
     def __str__(self):
         return self.name
 
-    
-    
+class Banner(models.Model):
+    title = models.CharField(
+        max_length=200,
+        verbose_name="عنوان بنر"
+    )
+    subtitle = models.TextField(
+        blank=True,
+        verbose_name="توضیحات بنر"
+    )
+    image = models.ImageField(
+        upload_to="banners/",
+        verbose_name="تصویر بنر"
+    )
+    button_text = models.CharField(
+        max_length=100,
+        default="مشاهده محصولات",
+        verbose_name="متن دکمه"
+    )
+    button_url = models.CharField(
+        max_length=500,
+        blank=True,
+        default="#products",
+        verbose_name="لینک دکمه"
+    )
+    is_active = models.BooleanField(
+        default=True,
+        verbose_name="فعال"
+    )
+    display_order = models.PositiveIntegerField(
+        default=0,
+        verbose_name="ترتیب نمایش"
+    )
+    start_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="شروع نمایش"
+    )
+    end_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="پایان نمایش"
+    )
+
+    class Meta:
+        verbose_name = "بنر تبلیغاتی"
+        verbose_name_plural = "بنرهای تبلیغاتی"
+        ordering = ["display_order", "-id"]
+
+    def __str__(self):
+        return self.title
