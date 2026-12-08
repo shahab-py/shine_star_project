@@ -1,4 +1,4 @@
-
+from jalali_suite.admin import JalaliDateAdminMixin
 from django.contrib import admin
 from django.utils.html import format_html
 
@@ -26,7 +26,8 @@ class ProductImageInline(admin.TabularInline):
 
 
 @admin.register(Product)
-class ProductAdmin(admin.ModelAdmin):
+class ProductAdmin(JalaliDateAdminMixin, admin.ModelAdmin):
+    jalali_widgets_for_gregorian_fields = True
     list_display = [
         'name',
         'category',
@@ -60,7 +61,8 @@ class ProductAdmin(admin.ModelAdmin):
 
 
 @admin.register(ProductLike)
-class ProductLikeAdmin(admin.ModelAdmin):
+class ProductLikeAdmin(JalaliDateAdminMixin, admin.ModelAdmin):
+    jalali_widgets_for_gregorian_fields = True
     list_display = ['product', 'user', 'created']
     list_filter = ['created']
     search_fields = ['product__name', 'user__username']
@@ -68,7 +70,8 @@ class ProductLikeAdmin(admin.ModelAdmin):
 
 
 @admin.register(Banner)
-class BannerAdmin(admin.ModelAdmin):
+class BannerAdmin(JalaliDateAdminMixin, admin.ModelAdmin):
+    jalali_widgets_for_gregorian_fields = True
     list_display = [
         'title',
         'is_active',

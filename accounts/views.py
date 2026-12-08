@@ -55,7 +55,11 @@ def profile_view(request):
 @login_required(login_url='accounts:login')
 def profile_edit_view(request):
     if request.method == 'POST':
-        form = UserUpdateForm(request.POST, instance=request.user)
+        form = UserUpdateForm(
+            request.POST,
+            request.FILES,
+            instance=request.user
+        )
         if form.is_valid():
             form.save()
             messages.success(request, 'پروفایل شما با موفقیت بروزرسانی شد.')

@@ -1,10 +1,12 @@
+from jalali_suite.admin import JalaliDateAdminMixin
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from .models import User
 
 
 @admin.register(User)
-class CustomUserAdmin(UserAdmin):
+class CustomUserAdmin(JalaliDateAdminMixin, UserAdmin):
+    jalali_widgets_for_gregorian_fields = True
     model = User
 
     list_display = (

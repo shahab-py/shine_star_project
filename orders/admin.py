@@ -1,4 +1,5 @@
 
+from jalali_suite.admin import JalaliDateAdminMixin
 from django.contrib import admin, messages
 from django.db import transaction
 from django.utils import timezone
@@ -15,7 +16,8 @@ class OrderItemInline(admin.TabularInline):
 
 
 @admin.register(Order)
-class OrderAdmin(admin.ModelAdmin):
+class OrderAdmin(JalaliDateAdminMixin, admin.ModelAdmin):
+    jalali_widgets_for_gregorian_fields = True
 
     list_display = [
         'id',

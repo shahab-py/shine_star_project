@@ -1,7 +1,16 @@
-*.pyc
+
+*.py[cod]
 __pycache__/
+.pytest_cache/
+
 db.sqlite3
 media/
+staticfiles/
+
+env/
 venv/
 .env
+
 report.py
+*.bak
+*.bak2

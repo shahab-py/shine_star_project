@@ -1,3 +1,5 @@
+from jalali_suite.forms import JalaliDateField
+from jalali_suite.widgets import JalaliDateWidget
 from django import forms
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
 from .models import User
@@ -48,6 +50,19 @@ class CustomLoginForm(AuthenticationForm):
 
 
 class UserUpdateForm(forms.ModelForm):
+    birth_date = JalaliDateField(
+        required=False,
+        label="تاریخ تولد",
+        widget=JalaliDateWidget(
+            attrs={
+                'class': 'form-control jalali-suite-date',
+                'data-jalali-datepicker': 'true',
+                'placeholder': 'برای انتخاب تاریخ کلیک کنید',
+                'autocomplete': 'off',
+                'readonly': 'readonly',
+            }
+        )
+    )
     class Meta:
         model = User
         fields = ['first_name', 'last_name', 'email', 'phone_number', 'bio', 'birth_date', 'profile_picture']
@@ -67,6 +82,5 @@ class UserUpdateForm(forms.ModelForm):
             'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'example@mail.com'}),
             'phone_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '۰۹۱۲XXXXXXX'}),
             'bio': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'کمی درباره خودتان بنویسید...'}),
-            'birth_date': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
             'profile_picture': forms.FileInput(attrs={'class': 'form-control'}),
         }
