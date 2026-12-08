@@ -6,7 +6,8 @@ from django.contrib import messages
 from .forms import UserRegistrationForm, UserUpdateForm
 from django.urls import reverse_lazy
 from django.contrib.auth.views import PasswordChangeView, PasswordResetView, PasswordResetDoneView, PasswordResetConfirmView, PasswordResetCompleteView
-
+from orders.models import Order
+from shop.models import ProductLike
 
 
 def register_view(request):
@@ -28,7 +29,28 @@ def register_view(request):
 
 @login_required(login_url='accounts:login')
 def profile_view(request):
-    return render(request, 'accounts/profile.html')
+    user = request.user
+
+    orders = Order.objects.filter(user=user).order_by('-created')
+    recent_orders = orders[:5]
+
+    liked_products = ProductLike.objects.filter(
+        user=user
+    ).select_related(
+        'product',
+        'product__category'
+    ).prefetch_related(
+        'product__images'
+    ).order_by('-created')
+
+    context = {
+        'orders': recent_orders,
+        'orders_count': orders.count(),
+        'liked_products': liked_products,
+        'liked_products_count': liked_products.count(),
+    }
+
+    return render(request, 'accounts/profile.html', context)
 
 @login_required(login_url='accounts:login')
 def profile_edit_view(request):

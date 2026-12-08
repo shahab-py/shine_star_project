@@ -171,6 +171,43 @@
 
                     {% endif %}
 
+                    {% if order.shipping_tracking_code or order.shipped_at or order.delivered_at %}
+                        <div class="card border-0 bg-light mt-4">
+                            <div class="card-body">
+                                <h6 class="mb-3">
+                                    اطلاعات ارسال مرسوله
+                                </h6>
+
+                                {% if order.shipping_tracking_code %}
+                                    <div class="mb-2">
+                                        <span class="text-muted">کد رهگیری:</span>
+                                        <strong class="ms-1">
+                                            {{ order.shipping_tracking_code }}
+                                        </strong>
+                                    </div>
+                                {% endif %}
+
+                                {% if order.shipped_at %}
+                                    <div class="mb-2">
+                                        <span class="text-muted">تاریخ ارسال:</span>
+                                        <strong class="ms-1">
+                                            {{ order.shipped_at|date:"Y/m/d - H:i" }}
+                                        </strong>
+                                    </div>
+                                {% endif %}
+
+                                {% if order.delivered_at %}
+                                    <div>
+                                        <span class="text-muted">تاریخ تحویل:</span>
+                                        <strong class="ms-1">
+                                            {{ order.delivered_at|date:"Y/m/d - H:i" }}
+                                        </strong>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endif %}
+
                     <div class="mt-4">
                         <a href="{% url 'orders:order_success' order.id %}"
                            class="btn btn-outline-primary btn-sm">

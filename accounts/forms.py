@@ -4,7 +4,7 @@ from .models import User
 
 class UserRegistrationForm(UserCreationForm):
     username = forms.CharField(label="نام کاربری", widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'مثلاً: star_user'}))
-    email = forms.EmailField(label="ایمیل", widget=forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'example@mail.com'}))
+    email = forms.EmailField(label="ایمیل (اختیاری)", required=False, widget=forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'example@mail.com'}))
     first_name = forms.CharField(label="نام", widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'نام خود را وارد کنید'}))
     last_name = forms.CharField(label="نام خانوادگی", widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'نام خانوادگی را وارد کنید'}))
     phone_number = forms.CharField(label="شماره موبایل", widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': '۰۹۱۲XXXXXXX'}))

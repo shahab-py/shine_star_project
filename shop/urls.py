@@ -11,6 +11,7 @@ urlpatterns = [
     path('api/products/<int:pk>/', ProductDetailAPIView.as_view(), name='product_detail_api'),
     path('products/', views_product.product_list, name='product_list'),
     path('product/<int:pk>/', views_product.product_detail, name='product_detail'),
+    path('product/<int:pk>/like/', views_product.product_like_toggle, name='product_like_toggle'),
     path('category/<slug:category_slug>/',views_product.category_products,name='category_products'),
     path('cart/add/<int:product_id>/', views_cart.cart_add, name='cart_add'),
     path('cart/update/<int:product_id>/', views_cart.cart_update, name='cart_update'),

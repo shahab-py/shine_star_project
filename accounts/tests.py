@@ -10,11 +10,33 @@ User = get_user_model()
 class TestUserModel:
     """تست‌های مربوط به مدل User و UserManager"""
 
-    def test_create_user_with_email_raises_error(self):
-        """باید اگر ایمیل داده نشود، خطا دهد"""
-        with pytest.raises(ValueError, match='Users must have an email address'):
-            User.objects.create_user(username="testuser", email=None, password="password")
+    def test_create_user_without_email(self):
+        """ساخت کاربر بدون ایمیل باید موفق باشد."""
+        user = User.objects.create_user(
+            username="testuser",
+            email=None,
+            password="TestPass123!"
+        )
 
+        assert user.pk is not None
+        assert user.email is None
+        assert user.check_password("TestPass123!")
+
+
+    def test_multiple_users_without_email(self):
+        """چند کاربر می‌توانند بدون ایمیل ثبت‌نام کنند."""
+        user1 = User.objects.create_user(
+            username="user1",
+            password="TestPass123!"
+        )
+        user2 = User.objects.create_user(
+            username="user2",
+            password="TestPass123!"
+        )
+
+        assert user1.email is None
+        assert user2.email is None
+        assert user1.pk != user2.pk
     def test_create_superuser(self):
         """تست ساخت سوپر یوزر"""
         admin = User.objects.create_superuser(

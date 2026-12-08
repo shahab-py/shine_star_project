@@ -55,6 +55,49 @@
                         {{ order.total_price|floatformat:0|intcomma }} تومان
                     </p>
 
+                    {% if order.shipping_tracking_code or order.shipped_at or order.delivered_at %}
+                        <div class="card border-0 bg-light mt-4 text-start">
+                            <div class="card-body">
+                                <h5 class="mb-3 text-center">
+                                    اطلاعات ارسال مرسوله
+                                </h5>
+
+                                {% if order.status == 'shipped' %}
+                                    <div class="alert alert-primary">
+                                        سفارش شما ارسال شده است.
+                                    </div>
+                                {% elif order.status == 'delivered' %}
+                                    <div class="alert alert-success">
+                                        سفارش شما تحویل داده شده است.
+                                    </div>
+                                {% endif %}
+
+                                {% if order.shipping_tracking_code %}
+                                    <div class="mb-3">
+                                        <span class="text-muted">کد رهگیری مرسوله:</span>
+                                        <strong class="d-block mt-1">
+                                            {{ order.shipping_tracking_code }}
+                                        </strong>
+                                    </div>
+                                {% endif %}
+
+                                {% if order.shipped_at %}
+                                    <div class="mb-2">
+                                        <span class="text-muted">تاریخ ارسال:</span>
+                                        {{ order.shipped_at|date:"Y/m/d - H:i" }}
+                                    </div>
+                                {% endif %}
+
+                                {% if order.delivered_at %}
+                                    <div>
+                                        <span class="text-muted">تاریخ تحویل:</span>
+                                        {{ order.delivered_at|date:"Y/m/d - H:i" }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endif %}
+
                     <hr>
 
                     {% if order.status == 'pending' and not order.paid and not order.payment_request_started_at and not order.payment_authority %}

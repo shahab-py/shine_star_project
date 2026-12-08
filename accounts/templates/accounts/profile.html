@@ -1,63 +1,336 @@
+
 {% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}حساب کاربری | Shine Star{% endblock %}
 
 {% block content %}
+<style>
+    .profile-card {
+        border: 0;
+        border-radius: 20px;
+        overflow: hidden;
+    }
+
+    .profile-header {
+        background: linear-gradient(135deg, #a83d70, #d77ca3);
+    }
+
+    .profile-avatar {
+        width: 100px;
+        height: 100px;
+        object-fit: cover;
+        border: 4px solid white;
+    }
+
+    .summary-card {
+        border: 0;
+        border-radius: 16px;
+        transition: transform .2s ease;
+    }
+
+    .summary-card:hover {
+        transform: translateY(-3px);
+    }
+
+    .section-card {
+        border: 0;
+        border-radius: 18px;
+    }
+
+    .order-status {
+        font-size: .8rem;
+        border-radius: 20px;
+        padding: 6px 12px;
+    }
+
+    .liked-product-image {
+        width: 75px;
+        height: 75px;
+        object-fit: contain;
+        border-radius: 12px;
+        background: #fff;
+    }
+
+    .profile-info-row {
+        padding: 12px 0;
+        border-bottom: 1px solid #f1e8ed;
+    }
+
+    .profile-info-row:last-child {
+        border-bottom: 0;
+    }
+</style>
+
 <div class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-md-8 col-lg-6">
-            <div class="card border-0 shadow rounded-4 overflow-hidden">
-                <!-- هدر پروفایل با رنگ برند -->
-                <div class="card-header bg-primary py-4 text-center border-0">
-                    <div class="position-relative d-inline-block">
-                        {% if user.profile_picture %}
-                            <img src="{{ user.profile_picture.url }}" class="rounded-circle border border-4 border-white shadow" width="100" height="100" style="object-fit: cover;">
-                        {% else %}
-                            <div class="rounded-circle bg-light d-flex align-items-center justify-content-center shadow" style="width: 100px; height: 100px;">
-                                <span class="fs-1 text-primary">{{ user.username|first|upper }}</span>
-                            </div>
-                        {% endif %}
-                    </div>
-                    <h3 class="text-white mt-3 mb-0">{{ user.get_full_name|default:user.username }}</h3>
-                    <span class="badge {% if user.is_premium %}bg-warning text-dark{% else %}bg-light text-primary{% endif %} mt-2 px-3 rounded-pill">
-                        {% if user.is_premium %}🌟 کاربر ویژه (VIP){% else %}کاربر عادی{% endif %}
-                    </span>
+
+    <!-- Header -->
+    <div class="card profile-card shadow-sm mb-4">
+        <div class="profile-header text-center text-white py-4">
+            {% if user.profile_picture %}
+                <img src="{{ user.profile_picture.url }}"
+                     class="rounded-circle profile-avatar shadow"
+                     alt="تصویر پروفایل">
+            {% else %}
+                <div class="rounded-circle bg-white text-primary d-inline-flex
+                            align-items-center justify-content-center shadow"
+                     style="width:100px;height:100px;font-size:2.5rem;">
+                    {{ user.username|first|upper }}
                 </div>
+            {% endif %}
 
-                <div class="card-body p-4">
-                    <div class="list-group list-group-flush">
-                        <div class="list-group-item d-flex justify-content-between align-items-center border-0 px-0">
-                            <span class="text-muted small">نام کاربری:</span>
-                            <span class="fw-bold">{{ user.username }}</span>
-                        </div>
-                        <div class="list-group-item d-flex justify-content-between align-items-center border-0 px-0">
-                            <span class="text-muted small">ایمیل:</span>
-                            <span class="fw-bold">{{ user.email }}</span>
-                        </div>
-                        <div class="list-group-item d-flex justify-content-between align-items-center border-0 px-0">
-                            <span class="text-muted small">شماره تماس:</span>
-                            <span class="fw-bold">{{ user.phone_number }}</span>
-                        </div>
-                        <div class="list-group-item d-flex justify-content-between align-items-center border-0 px-0">
-                            <span class="text-muted small">تاریخ تولد:</span>
-                            <span class="fw-bold">{{ user.birth_date|default:"ثبت نشده" }}</span>
-                        </div>
-                        <div class="list-group-item d-flex flex-column border-0 px-0">
-                            <span class="text-muted small mb-1">درباره من:</span>
-                            <p class="mb-0 text-dark">{{ user.bio|default:"متنی نوشته نشده است." }}</p>
-                        </div>
-                    </div>
+            <h3 class="mt-3 mb-1">
+                {{ user.get_full_name|default:user.username }}
+            </h3>
 
-                    <div class="d-grid gap-2 mt-4">
-                        <a href="{% url 'accounts:profile_edit' %}" class="btn btn-outline-primary rounded-pill">ویرایش اطلاعات</a>
-                        <form action="{% url 'accounts:logout' %}" method="post" class="d-grid">
-                        <a href="{% url 'accounts:password_change' %}" class="btn btn-outline-warning btn-sm">🔑 تغییر رمز</a>
+            <span class="badge {% if user.is_premium %}bg-warning text-dark{% else %}bg-light text-primary{% endif %} rounded-pill px-3 py-2">
+                {% if user.is_premium %}
+                    ⭐ کاربر ویژه (VIP)
+                {% else %}
+                    کاربر عادی
+                {% endif %}
+            </span>
+        </div>
+    </div>
 
-                            {% csrf_token %}
-                            <button type="submit" class="btn btn-light text-danger rounded-pill">خروج از حساب</button>
-                        </form>
+    <!-- Summary -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-6">
+            <div class="card summary-card shadow-sm h-100">
+                <div class="card-body text-center py-4">
+                    <i class="bi bi-box-seam text-primary fs-2"></i>
+                    <h3 class="mt-2 mb-1">{{ orders_count }}</h3>
+                    <span class="text-muted small">تعداد سفارش‌ها</span>
+                    <div class="mt-2">
+                        <a href="{% url 'orders:my_orders_page' %}"
+                           class="small text-decoration-none">
+                            مشاهده سفارش‌ها
+                        </a>
                     </div>
                 </div>
             </div>
         </div>
+
+        <div class="col-6">
+            <div class="card summary-card shadow-sm h-100">
+                <div class="card-body text-center py-4">
+                    <i class="bi bi-heart-fill text-danger fs-2"></i>
+                    <h3 class="mt-2 mb-1">{{ liked_products_count }}</h3>
+                    <span class="text-muted small">علاقه‌مندی‌ها</span>
+                    <div class="mt-2">
+                        <a href="#liked-products"
+                           class="small text-decoration-none">
+                            مشاهده علاقه‌مندی‌ها
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
     </div>
+
+    <!-- Recent Orders -->
+    <div class="card section-card shadow-sm mb-4">
+        <div class="card-body p-4">
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">
+                    <i class="bi bi-bag-check text-primary me-2"></i>
+                    آخرین سفارش‌ها
+                </h5>
+
+                <a href="{% url 'orders:my_orders_page' %}"
+                   class="small text-decoration-none">
+                    همه سفارش‌ها
+                </a>
+            </div>
+
+            {% for order in orders %}
+                <div class="d-flex flex-wrap justify-content-between
+                            align-items-center gap-2 py-3 border-bottom">
+
+                    <div>
+                        <div class="fw-bold">
+                            سفارش شماره {{ order.id }}
+                        </div>
+                        <small class="text-muted">
+                            {{ order.created|date:"Y/m/d - H:i" }}
+                        </small>
+                    </div>
+
+                    <div class="text-end">
+                        <div class="fw-bold">
+                            {{ order.total_price|floatformat:0|intcomma }}
+                            تومان
+                        </div>
+
+                        <span class="badge bg-light text-dark order-status">
+                            {{ order.get_status_display }}
+                        </span>
+                    </div>
+
+                </div>
+            {% empty %}
+                <div class="text-center py-4">
+                    <i class="bi bi-bag-x text-muted fs-1"></i>
+                    <p class="text-muted mt-2 mb-0">
+                        هنوز سفارشی ثبت نکرده‌اید.
+                    </p>
+                    <a href="{% url 'shop:product_list' %}"
+                       class="btn btn-outline-primary btn-sm rounded-pill mt-3">
+                        مشاهده محصولات
+                    </a>
+                </div>
+            {% endfor %}
+
+        </div>
+    </div>
+
+    <!-- Liked Products -->
+    <div class="card section-card shadow-sm mb-4" id="liked-products">
+        <div class="card-body p-4">
+
+            <h5 class="mb-3">
+                <i class="bi bi-heart-fill text-danger me-2"></i>
+                محصولات مورد علاقه من
+            </h5>
+
+            {% for like in liked_products %}
+                <div class="d-flex align-items-center gap-3 py-3 border-bottom">
+
+                    <a href="{% url 'shop:product_detail' like.product.id %}">
+                        {% if like.product.image %}
+                            <img src="{{ like.product.image.url }}"
+                                 class="liked-product-image"
+                                 alt="{{ like.product.name }}">
+                        {% elif like.product.images.all %}
+                            {% with first_image=like.product.images.all|first %}
+                                {% if first_image %}
+                                    <img src="{{ first_image.image.url }}"
+                                         class="liked-product-image"
+                                         alt="{{ like.product.name }}">
+                                {% else %}
+                                    <div class="liked-product-image d-flex align-items-center justify-content-center">
+                                        <i class="bi bi-image text-muted fs-3"></i>
+                                    </div>
+                                {% endif %}
+                            {% endwith %}
+                        {% else %}
+                            <div class="liked-product-image d-flex align-items-center justify-content-center">
+                                <i class="bi bi-image text-muted fs-3"></i>
+                            </div>
+                        {% endif %}
+                    </a>
+
+                    <div class="flex-grow-1">
+                        <a href="{% url 'shop:product_detail' like.product.id %}"
+                           class="fw-bold text-dark text-decoration-none">
+                            {{ like.product.name }}
+                        </a>
+
+                        <div class="text-primary small mt-1">
+                            {{ like.product.price|floatformat:0|intcomma }}
+                            تومان
+                        </div>
+
+                        {% if not like.product.is_available or like.product.stock == 0 %}
+                            <span class="badge bg-secondary mt-1">
+                                فعلاً ناموجود
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    <a href="{% url 'shop:product_detail' like.product.id %}"
+                       class="btn btn-outline-primary btn-sm rounded-pill">
+                        مشاهده
+                    </a>
+
+                </div>
+            {% empty %}
+                <div class="text-center py-4">
+                    <i class="bi bi-heart text-muted fs-1"></i>
+                    <p class="text-muted mt-2 mb-0">
+                        هنوز محصولی را به علاقه‌مندی‌ها اضافه نکرده‌اید.
+                    </p>
+                    <a href="{% url 'shop:product_list' %}"
+                       class="btn btn-outline-primary btn-sm rounded-pill mt-3">
+                        دیدن محصولات
+                    </a>
+                </div>
+            {% endfor %}
+
+        </div>
+    </div>
+
+    <!-- Personal Information -->
+    <div class="card section-card shadow-sm mb-4">
+        <div class="card-body p-4">
+
+            <h5 class="mb-3">
+                <i class="bi bi-person-circle text-primary me-2"></i>
+                اطلاعات حساب کاربری
+            </h5>
+
+            <div class="profile-info-row d-flex justify-content-between gap-2">
+                <span class="text-muted">نام کاربری</span>
+                <strong>{{ user.username }}</strong>
+            </div>
+
+            <div class="profile-info-row d-flex justify-content-between gap-2">
+                <span class="text-muted">ایمیل</span>
+                <strong>{{ user.email }}</strong>
+            </div>
+
+            <div class="profile-info-row d-flex justify-content-between gap-2">
+                <span class="text-muted">شماره تماس</span>
+                <strong>{{ user.phone_number|default:"ثبت نشده" }}</strong>
+            </div>
+
+            <div class="profile-info-row d-flex justify-content-between gap-2">
+                <span class="text-muted">تاریخ تولد</span>
+                <strong>{{ user.birth_date|default:"ثبت نشده" }}</strong>
+            </div>
+
+            <div class="profile-info-row">
+                <div class="text-muted mb-2">درباره من</div>
+                <p class="mb-0">
+                    {{ user.bio|default:"متنی نوشته نشده است." }}
+                </p>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Account Actions -->
+    <div class="card section-card shadow-sm">
+        <div class="card-body p-4">
+            <div class="d-grid gap-2">
+
+                <a href="{% url 'accounts:profile_edit' %}"
+                   class="btn btn-outline-primary rounded-pill">
+                    <i class="bi bi-pencil-square me-1"></i>
+                    ویرایش اطلاعات
+                </a>
+
+                <a href="{% url 'accounts:password_change' %}"
+                   class="btn btn-outline-warning rounded-pill">
+                    <i class="bi bi-key me-1"></i>
+                    تغییر رمز عبور
+                </a>
+
+                <form action="{% url 'accounts:logout' %}" method="post">
+                    {% csrf_token %}
+                    <button type="submit"
+                            class="btn btn-light text-danger rounded-pill w-100">
+                        <i class="bi bi-box-arrow-right me-1"></i>
+                        خروج از حساب
+                    </button>
+                </form>
+
+            </div>
+        </div>
+    </div>
+
 </div>
 {% endblock %}

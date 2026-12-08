@@ -57,6 +57,31 @@ class Order(models.Model):
         default="",
         verbose_name="شماره پیگیری پرداخت"
     )
+
+
+    shipping_tracking_code = models.CharField(
+        max_length=100,
+        blank=True,
+        verbose_name="کد رهگیری مرسوله"
+    )
+
+    shipped_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="تاریخ ارسال"
+    )
+
+    delivered_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="تاریخ تحویل"
+    )
+
+    admin_note = models.TextField(
+        blank=True,
+        verbose_name="یادداشت مدیر"
+    )
+
     class Meta:
         verbose_name = "سفارش"
         verbose_name_plural = "سفارش‌ها"
@@ -72,6 +97,29 @@ class Order(models.Model):
         max_length=20, 
         choices=STATUS_CHOICES, 
         default='pending'
+    )
+
+    shipping_tracking_code = models.CharField(
+    max_length=100,
+    blank=True,
+    verbose_name="کد رهگیری مرسوله"
+    )
+
+    shipped_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="تاریخ ارسال"
+    )
+
+    delivered_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="تاریخ تحویل"
+    )
+
+    admin_note = models.TextField(
+        blank=True,
+        verbose_name="یادداشت مدیر"
     )
 
 

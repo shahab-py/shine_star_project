@@ -28,6 +28,44 @@
         display: block;
     }
 
+    .product-thumbnails {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 15px;
+    }
+
+    .product-thumbnail {
+        width: 85px;
+        height: 85px;
+        padding: 5px;
+        border: 2px solid var(--shine-border);
+        border-radius: 14px;
+        background: white;
+        cursor: pointer;
+        overflow: hidden;
+        transition: all 0.2s ease;
+    }
+
+    .product-thumbnail:hover,
+    .product-thumbnail.active {
+        border-color: var(--shine-primary);
+        box-shadow: 0 4px 12px rgba(185, 79, 124, 0.15);
+    }
+
+    .product-thumbnail img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+
+    @media (max-width: 767px) {
+        .product-thumbnail {
+            width: 70px;
+            height: 70px;
+        }
+    }
+
     .price-tag {
         font-size: 2rem;
         font-weight: 800;
@@ -82,6 +120,16 @@
         color: var(--shine-deep);
         border-color: var(--shine-primary);
         background-color: var(--shine-pink);
+    }
+
+    .btn-wishlist.liked {
+        color: #dc3545;
+        border-color: #dc3545;
+        background-color: #fff0f2;
+    }
+
+    .btn-wishlist.liked i {
+        color: #dc3545;
     }
 
     .description-section {
@@ -151,12 +199,69 @@
         <!-- بخش تصویر محصول -->
         <div class="col-lg-6">
             <div class="product-image-container shadow-sm">
+
                 {% if product.image %}
-                    <img src="{{ product.image.url }}" class="product-image" alt="{{ product.name }}">
+                    <img
+                        id="mainProductImage"
+                        src="{{ product.image.url }}"
+                        class="product-image"
+                        alt="{{ product.name }}"
+                    >
+
+                {% elif product_images %}
+                    {% for gallery_image in product_images %}
+                        {% if forloop.first %}
+                            <img
+                                id="mainProductImage"
+                                src="{{ gallery_image.image.url }}"
+                                class="product-image"
+                                alt="{{ product.name }}"
+                            >
+                        {% endif %}
+                    {% endfor %}
+
                 {% else %}
-                    <img src="https://via.placeholder.com/600x600?text=No+Image" class="product-image" alt="No Image">
+                    <img
+                        id="mainProductImage"
+                        src="https://via.placeholder.com/600x600?text=No+Image"
+                        class="product-image"
+                        alt="بدون تصویر"
+                    >
                 {% endif %}
+
             </div>
+
+            {% if product.image or product_images %}
+            <div class="product-thumbnails">
+
+                {% if product.image %}
+                <button
+                    type="button"
+                    class="product-thumbnail active"
+                    data-image-url="{{ product.image.url }}"
+                    aria-label="تصویر اصلی محصول"
+                >
+                    <img src="{{ product.image.url }}" alt="{{ product.name }}">
+                </button>
+                {% endif %}
+
+                {% for gallery_image in product_images %}
+                <button
+                    type="button"
+                    class="product-thumbnail {% if not product.image and forloop.first %}active{% endif %}"
+                    data-image-url="{{ gallery_image.image.url }}"
+                    aria-label="تصویر شماره {{ forloop.counter }}"
+                >
+                    <img
+                        src="{{ gallery_image.image.url }}"
+                        alt="{{ product.name }} - {{ forloop.counter }}"
+                        loading="lazy"
+                    >
+                </button>
+                {% endfor %}
+
+            </div>
+            {% endif %}
         </div>
 
         <!-- بخش اطلاعات محصول -->
@@ -191,11 +296,30 @@
                             </button>
                         </form>
                     </div>
+
                     <div class="col-4 col-md-3">
-                        <button type="button" class="btn btn-wishlist w-100" title="افزودن به لیست علاقه‌مندی‌ها">
-                            <i class="bi bi-heart"></i>
-                        </button>
+                        <form
+                            action="{% url 'shop:product_like_toggle' product.id %}"
+                            method="POST"
+                        >
+                            {% csrf_token %}
+
+                            <button
+                                type="submit"
+                                class="btn btn-wishlist w-100 {% if is_liked %}liked{% endif %}"
+                                title="{% if is_liked %}حذف از علاقه‌مندی‌ها{% else %}افزودن به علاقه‌مندی‌ها{% endif %}"
+                                aria-label="{% if is_liked %}حذف لایک{% else %}لایک محصول{% endif %}"
+                            >
+                                <i class="bi {% if is_liked %}bi-heart-fill{% else %}bi-heart{% endif %}"></i>
+                            </button>
+                        </form>
+
+                        <div class="text-center mt-2 small text-muted">
+                            <i class="bi bi-heart-fill text-danger"></i>
+                            {{ like_count }}
+                        </div>
                     </div>
+
                 </div>
 
                 <!-- ویژگی‌های جانبی (اختیاری برای جذابیت بیشتر) -->
@@ -219,4 +343,26 @@
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const mainImage = document.getElementById('mainProductImage');
+    const thumbnails = document.querySelectorAll('.product-thumbnail');
+
+    thumbnails.forEach(function (thumbnail) {
+        thumbnail.addEventListener('click', function () {
+
+            const imageUrl = this.dataset.imageUrl;
+
+            mainImage.src = imageUrl;
+
+            thumbnails.forEach(function (item) {
+                item.classList.remove('active');
+            });
+
+            this.classList.add('active');
+        });
+    });
+});
+</script>
 {% endblock %}
