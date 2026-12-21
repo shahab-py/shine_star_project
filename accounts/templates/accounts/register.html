@@ -53,6 +53,31 @@
         font-weight: 600;
         margin-top: 10px;
     }
+
+    .password-wrapper {
+        position: relative;
+    }
+
+    .password-wrapper input {
+        padding-left: 45px !important;
+    }
+
+    .password-toggle {
+        position: absolute;
+        left: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        border: none;
+        background: transparent;
+        color: #777;
+        cursor: pointer;
+        padding: 5px;
+    }
+
+    .password-toggle:hover {
+        color: #0d6efd;
+    }
+
 </style>
 {% endblock %}
 
@@ -82,7 +107,29 @@
                                     {{ field.label }}
                                 </label>
 
-                                {{ field }}
+                                {% if field.name == 'password1' or field.name == 'password2' %}
+                                    <div class="password-wrapper">
+                                        {{ field }}
+                                        <button type="button"
+                                                class="password-toggle"
+                                                data-toggle-password="{{ field.id_for_label }}"
+                                                aria-label="نمایش رمز عبور"
+                                                title="نمایش رمز عبور">
+                                            <svg xmlns="http://www.w3.org/2000/svg"
+                                                width="20" height="20"
+                                                viewBox="0 0 24 24"
+                                                fill="none" stroke="currentColor"
+                                                stroke-width="2"
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round">
+                                                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/>
+                                                <circle cx="12" cy="12" r="3"/>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                {% else %}
+                                    {{ field }}
+                                {% endif %}
 
                                 {% if field.help_text %}
                                     <small class="text-muted d-block mt-1">
@@ -122,4 +169,29 @@
         </div>
     </div>
 </div>
+
+<script>
+document.querySelectorAll('[data-toggle-password]').forEach(button => {
+    button.addEventListener('click', function () {
+        const input = document.getElementById(
+            this.dataset.togglePassword
+        );
+
+        if (!input) return;
+
+        const isPassword = input.type === 'password';
+        input.type = isPassword ? 'text' : 'password';
+
+        this.setAttribute(
+            'aria-label',
+            isPassword ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'
+        );
+        this.setAttribute(
+            'title',
+            isPassword ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'
+        );
+    });
+});
+</script>
+
 {% endblock %}

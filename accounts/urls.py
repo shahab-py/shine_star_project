@@ -3,6 +3,7 @@ from django.contrib.auth import views as auth_views
 from . import views
 from .views import custom_logout, CustomPasswordChangeView
 from . import views, api_views
+from .forms import CustomLoginForm
 
 
 app_name = 'accounts'
@@ -10,11 +11,28 @@ app_name = 'accounts'
 urlpatterns = [
     # User Management & Profile
     path('register/', views.register_view, name='register'),
+    path(
+        'verify-phone/',
+        views.verify_phone_view,
+        name='verify_phone',
+    ),
+    path(
+        'resend-otp/',
+        views.resend_otp_view,
+        name='resend_otp',
+    ),
     path('profile/', views.profile_view, name='profile'),
     path('profile/edit/', views.profile_edit_view, name='profile_edit'),
     
     # Authentication (Login/Logout)
-    path('login/', auth_views.LoginView.as_view(template_name='accounts/login.html'), name='login'),
+    path(
+        'login/',
+        auth_views.LoginView.as_view(
+            template_name='accounts/login.html',
+            authentication_form=CustomLoginForm,
+        ),
+        name='login',
+    ),
     path('logout/', custom_logout, name='logout'), 
 
     # Password Change (Standard/Custom)

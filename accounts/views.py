@@ -8,24 +8,142 @@ from django.urls import reverse_lazy
 from django.contrib.auth.views import PasswordChangeView, PasswordResetView, PasswordResetDoneView, PasswordResetConfirmView, PasswordResetCompleteView
 from orders.models import Order
 from shop.models import ProductLike
+from .otp_services import verify_otp, issue_otp
+from django.views.decorators.http import require_POST
 
 
 def register_view(request):
     if request.method == 'POST':
         form = UserRegistrationForm(request.POST)
+
         if form.is_valid():
-            user = form.save()
-            user.is_verified = True
+            user = form.save(commit=False)
+            user.is_verified = False
             user.save()
-            login(request, user)
-            messages.success(request, "ثبت‌نام با موفقیت انجام شد!")
-            return redirect('shop:home')
-        else:
-            messages.error(request, "خطا در ثبت‌نام. لطفاً فرم را چک کنید.")
+
+            try:
+                issue_otp(user)
+
+            except (RuntimeError, ValueError) as exc:
+                user.delete()
+
+                if isinstance(exc, ValueError):
+                    messages.error(request, str(exc))
+                else:
+                    messages.error(
+                        request,
+                        "سرویس ارسال پیامک هنوز راه‌اندازی نشده است."
+                    )
+
+                return render(
+                    request,
+                    'accounts/register.html',
+                    {'form': form},
+                )
+
+            request.session['pending_verification_user_id'] = user.id
+
+            messages.info(
+                request,
+                "ثبت‌نام انجام شد. لطفاً کد تأیید شماره موبایل را وارد کنید."
+            )
+            return redirect('accounts:verify_phone')
+
+        messages.error(request, "خطا در ثبت‌نام. لطفاً فرم را بررسی کنید.")
+
     else:
         form = UserRegistrationForm()
+
     return render(request, 'accounts/register.html', {'form': form})
 
+def verify_phone_view(request):
+    user_id = request.session.get('pending_verification_user_id')
+
+    if not user_id:
+        messages.error(request, "درخواست تأیید شماره موبایل معتبر نیست.")
+        return redirect('accounts:register')
+
+    from .models import User
+
+    try:
+        user = User.objects.get(
+            id=user_id,
+            is_active=True,
+            is_verified=False,
+        )
+    except User.DoesNotExist:
+        request.session.pop('pending_verification_user_id', None)
+        messages.error(request, "حساب کاربری برای تأیید پیدا نشد.")
+        return redirect('accounts:register')
+
+    if request.method == 'POST':
+        code = request.POST.get('code', '').strip()
+
+        if verify_otp(user, code):
+            user.is_verified = True
+            user.save(update_fields=['is_verified'])
+
+            request.session.pop('pending_verification_user_id', None)
+
+            login(request, user)
+            messages.success(request, "شماره موبایل با موفقیت تأیید شد.")
+            return redirect('shop:home')
+
+        messages.error(request, "کد تأیید نامعتبر یا منقضی شده است.")
+
+    return render(
+        request,
+        'accounts/verify_phone.html',
+        {'phone_number': user.phone_number},
+    )
+
+
+@require_POST
+def resend_otp_view(request):
+    user_id = request.session.get('pending_verification_user_id')
+
+    if not user_id:
+        messages.error(
+            request,
+            "درخواست ارسال مجدد کد معتبر نیست."
+        )
+        return redirect('accounts:register')
+
+    from .models import User
+
+    try:
+        user = User.objects.get(
+            id=user_id,
+            is_active=True,
+            is_verified=False,
+        )
+    except User.DoesNotExist:
+        request.session.pop('pending_verification_user_id', None)
+        messages.error(
+            request,
+            "حساب کاربری برای تأیید پیدا نشد."
+        )
+        return redirect('accounts:register')
+
+    try:
+        issue_otp(user)
+
+    except ValueError as exc:
+        messages.warning(request, str(exc))
+
+    except RuntimeError:
+        messages.error(
+            request,
+            "ارسال پیامک با مشکل مواجه شد. لطفاً بعداً تلاش کنید."
+        )
+
+    else:
+        messages.success(
+            request,
+            "کد تأیید جدید برای شما ارسال شد."
+        )
+
+    return redirect('accounts:verify_phone')
 
 @login_required(login_url='accounts:login')
 def profile_view(request):

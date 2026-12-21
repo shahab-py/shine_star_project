@@ -42,10 +42,15 @@
                     <form method="post" novalidate>
                         {% csrf_token %}
 
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger">
+                                {{ form.non_field_errors }}
+                            </div>
+                        {% endif %}
                         <!-- فیلد نام کاربری -->
                         <div class="mb-3 text-end">
                             <label class="form-label text-label fw-semibold mb-1">نام کاربری یا ایمیل</label>
-                            <input type="text" name="username" 
+                            <input type="text" name="username" >
                                    class="form-control form-control-lg fs-6" 
                                    
                             {% if form.username.errors %}

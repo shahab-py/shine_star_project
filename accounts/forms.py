@@ -3,10 +3,20 @@ from jalali_suite.widgets import JalaliDateWidget
 from django import forms
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
 from .models import User
+from django.core.exceptions import ValidationError
+
 
 class UserRegistrationForm(UserCreationForm):
     username = forms.CharField(label="نام کاربری", widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'مثلاً: star_user'}))
-    email = forms.EmailField(label="ایمیل (اختیاری)", required=False, widget=forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'example@mail.com'}))
+    email = forms.EmailField(
+        label="ایمیل (اختیاری)",
+        required=False,
+        empty_value=None,
+        widget=forms.EmailInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'example@mail.com'
+        })
+    )
     first_name = forms.CharField(label="نام", widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'نام خود را وارد کنید'}))
     last_name = forms.CharField(label="نام خانوادگی", widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'نام خانوادگی را وارد کنید'}))
     phone_number = forms.CharField(label="شماره موبایل", widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': '۰۹۱۲XXXXXXX'}))
@@ -22,6 +32,25 @@ class UserRegistrationForm(UserCreationForm):
     password1 = forms.CharField(label="رمز عبور", widget=forms.PasswordInput(attrs={'class': 'form-control'}))
     password2 = forms.CharField(label="تکرار رمز عبور", widget=forms.PasswordInput(attrs={'class': 'form-control'}))
 
+    def clean_email(self):
+        email = self.cleaned_data.get('email')
+        return email or None
+
+    def clean_phone_number(self):
+        phone = self.cleaned_data.get('phone_number', '').strip()
+
+        if not phone.isdigit() or len(phone) != 11 or not phone.startswith('09'):
+            raise forms.ValidationError(
+                'شماره موبایل باید ۱۱ رقم و با 09 شروع شود.'
+            )
+
+        return phone
+
+    def validate_unique(self):
+        if not self.cleaned_data.get('email'):
+            self.instance.email = None
+
+        super().validate_unique()
 
 class CustomLoginForm(AuthenticationForm):
     username = forms.CharField(
@@ -47,6 +76,14 @@ class CustomLoginForm(AuthenticationForm):
             'bad_credentials': 'نام کاربری یا رمز عبور اشتباه است.',
             'none': 'لطفاً نام کاربری و رمز عبور را وارد کنید.',
         }
+    def confirm_login_allowed(self, user):
+        super().confirm_login_allowed(user)
+
+        if not user.is_verified:
+            raise ValidationError(
+                "ابتدا شماره موبایل خود را تأیید کنید.",
+                code="unverified",
+            )
 
 
 class UserUpdateForm(forms.ModelForm):
@@ -75,6 +112,10 @@ class UserUpdateForm(forms.ModelForm):
             'birth_date': 'تاریخ تولد',
             'profile_picture': 'تصویر پروفایل',
         }
+
+    def clean_email(self):
+        email = self.cleaned_data.get('email')
+        return email or None
         
         widgets = {
             'first_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'نام خود را وارد کنید'}),

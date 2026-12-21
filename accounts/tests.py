@@ -3,6 +3,9 @@ from django.urls import reverse
 from django.contrib.auth import get_user_model
 from accounts.factories import UserFactory
 from accounts.models import User
+from rest_framework.test import APIClient
+from rest_framework.authtoken.models import Token
+from accounts.otp_services import create_otp
 
 User = get_user_model()
 
@@ -45,6 +48,7 @@ class TestUserModel:
             password="adminpassword"
         )
         assert admin.is_superuser is True
+        assert admin.is_verified is True
         assert admin.is_staff is True
         assert admin.email == "admin@example.com"
 
@@ -54,10 +58,10 @@ class TestUserModel:
         assert str(user) == "kosar (kosar@test.com)"
 
 
+
 @pytest.mark.django_db
 class TestAccountViews:
     """تست‌های مربوط به ویوها و جریان‌های کاربر"""
-
 
     @pytest.fixture
     def user(self):
@@ -70,12 +74,19 @@ class TestAccountViews:
         """تست نمایش فرم ثبت‌نام"""
         url = reverse('accounts:register')
         response = client.get(url)
+
         assert response.status_code == 200
         assert 'form' in response.context
 
-    def test_register_view_post_success(self, client):
-        """تست ثبت‌نام موفقیت‌آمیز"""
+    def test_register_view_post_success(self, client, monkeypatch):
+        """تست ثبت‌نام موفق و انتقال به مرحله تأیید موبایل"""
+
+        monkeypatch.setattr(
+            "accounts.otp_services.send_otp",
+            lambda phone_number, code: True,
+        )
         url = reverse('accounts:register')
+
         data = {
             'username': 'newuser',
             'email': 'test@example.com',
@@ -86,38 +97,111 @@ class TestAccountViews:
             'password1': 'TestPass123!',
             'password2': 'TestPass123!',
         }
+
         response = client.post(url, data)
-        
-        assert User.objects.filter(username='newuser').exists()
-        assert response.status_code == 302  # Redirect به shop:home
+        user = User.objects.get(username='newuser')
+
+        assert response.status_code == 302
+        assert response.url == reverse('accounts:verify_phone')
+        assert user.is_verified is False
+        assert client.session['pending_verification_user_id'] == user.id
+        assert hasattr(user, 'phone_verification')
+
+    
+    def test_verify_phone_view_get(self, client):
+        """صفحه تأیید موبایل برای کاربر ثبت‌نام‌شده نمایش داده شود."""
+
+        user = UserFactory(is_verified=False)
+        create_otp(user)
+
+        session = client.session
+        session['pending_verification_user_id'] = user.id
+        session.save()
+
+        response = client.get(reverse('accounts:verify_phone'))
+
+        assert response.status_code == 200
+        assert response.context['phone_number'] == user.phone_number
+
+    def test_verify_phone_view_success(self, client):
+        """کد صحیح باید شماره را تأیید و کاربر را وارد حساب کند."""
+
+        user = UserFactory(is_verified=False)
+        code = create_otp(user)
+
+        session = client.session
+        session['pending_verification_user_id'] = user.id
+        session.save()
+
+        response = client.post(
+            reverse('accounts:verify_phone'),
+            {'code': code},
+        )
+
+        user.refresh_from_db()
+
+        assert response.status_code == 302
+        assert response.url == reverse('shop:home')
+        assert user.is_verified is True
+        assert '_auth_user_id' in client.session
+        assert 'pending_verification_user_id' not in client.session
+
+    def test_verify_phone_view_wrong_code(self, client):
+        """کد اشتباه نباید شماره را تأیید کند."""
+
+        user = UserFactory(is_verified=False)
+        create_otp(user)
+
+        session = client.session
+        session['pending_verification_user_id'] = user.id
+        session.save()
+
+        response = client.post(
+            reverse('accounts:verify_phone'),
+            {'code': '000000'},
+        )
+
+        user.refresh_from_db()
+
+        assert response.status_code == 200
+        assert user.is_verified is False
+        assert '_auth_user_id' not in client.session
+
 
     def test_profile_view_requires_login(self, client):
-        """تست اینکه پروفایل فقط برای کاربران لاگین شده قابل دسترسی است"""
-        url = reverse('accounts:profile')
-        response = client.get(url)
+        """پروفایل فقط برای کاربران واردشده قابل دسترسی است"""
+
+        response = client.get(reverse('accounts:profile'))
+
         assert response.status_code == 302
 
-    @pytest.mark.django_db
     def test_profile_view_authenticated(self, client):
+        """کاربر واردشده می‌تواند پروفایل را ببیند"""
+
         user = UserFactory()
         client.force_login(user)
-        response = client.get(reverse('accounts:profile'))
-        assert response.status_code == 200
 
+        response = client.get(reverse('accounts:profile'))
+
+        assert response.status_code == 200
 
     def test_logout_view(self, client, user):
         """تست خروج از سیستم"""
-        client.login(username=user.username, password=user.password)
-        url = reverse('accounts:logout')
-        response = client.post(url)
-        
+
+        client.login(
+            username=user.username,
+            password='securepassword123',
+        )
+
+        response = client.post(reverse('accounts:logout'))
+
         assert response.status_code == 302
         assert '_auth_user_id' not in client.session
 
-    @pytest.mark.django_db
     def test_profile_edit_view_post(self, client):
-        user = UserFactory()
+        """تست ویرایش پروفایل"""
 
+        user = UserFactory()
         client.force_login(user)
 
         data = {
@@ -140,3 +224,62 @@ class TestAccountViews:
 
         assert user.bio == 'New bio content'
 
+
+    
+    def test_verify_phone_without_session(self, client):
+        """بدون Session معتبر، صفحه تأیید در دسترس نباشد."""
+
+        response = client.get(reverse('accounts:verify_phone'))
+
+        assert response.status_code == 302
+        assert response.url == reverse('accounts:register')
+
+    def test_verify_phone_inactive_user(self, client):
+        """کاربر غیرفعال نباید بتواند شماره خود را تأیید کند."""
+
+        user = UserFactory(is_verified=False, is_active=False)
+
+        session = client.session
+        session['pending_verification_user_id'] = user.id
+        session.save()
+
+        response = client.get(reverse('accounts:verify_phone'))
+
+        assert response.status_code == 302
+        assert response.url == reverse('accounts:register')
+        assert 'pending_verification_user_id' not in client.session
+
+
+
+@pytest.mark.django_db
+class TestVerifiedAPI:
+
+    def test_unverified_user_cannot_get_token(self):
+        user = UserFactory(is_verified=False)
+        user.set_password("securepassword123")
+        user.save()
+
+        client = APIClient()
+
+        response = client.post(
+            reverse("accounts:api_token"),
+            {
+                "username": user.username,
+                "password": "securepassword123",
+            },
+            format="json",
+        )
+
+        assert response.status_code == 400
+        assert not Token.objects.filter(user=user).exists()
+
+    def test_unverified_user_cannot_access_profile_with_token(self):
+        user = UserFactory(is_verified=False)
+        token = Token.objects.create(user=user)
+
+        client = APIClient()
+        client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+
+        response = client.get(reverse("accounts:api_profile"))
+
+        assert response.status_code == 403
