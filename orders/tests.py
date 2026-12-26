@@ -14,6 +14,7 @@ def test_payment_start_redirects_to_zarinpal(mock_post, client, monkeypatch):
     monkeypatch.setattr(settings, 'ZARINPAL', {
         'MERCHANT_ID': 'test_id',
         'START_URL': 'https://sandbox.zarinpal.com/pg/v4/payment/start.json',
+        'PAY_URL': 'https://sandbox.zarinpal.com/pg/StartPay/',
     })
 
     order = OrderFactory()
@@ -32,9 +33,10 @@ def test_payment_start_redirects_to_zarinpal(mock_post, client, monkeypatch):
 
     url = reverse('orders:payment_start', args=[order.id])
     response = client.get(url)
-
     assert response.status_code == 302
-    assert 'zarinpal.com' in response.url
+    assert response.url == (
+        'https://sandbox.zarinpal.com/pg/StartPay/test_authority_123'
+    )
     order.refresh_from_db()
     assert order.payment_authority == 'test_authority_123'
     assert order.payment_request_started_at is None
@@ -48,6 +50,7 @@ def test_payment_start_timeout_keeps_request_reserved(
     monkeypatch.setattr(settings, 'ZARINPAL', {
         'MERCHANT_ID': 'test_id',
         'START_URL': 'https://sandbox.zarinpal.com/pg/v4/payment/request.json',
+        'PAY_URL': 'https://sandbox.zarinpal.com/pg/StartPay/',
     })
 
     order = OrderFactory()
@@ -81,6 +84,7 @@ def test_payment_start_explicit_rejection_releases_reservation(
     monkeypatch.setattr(settings, 'ZARINPAL', {
         'MERCHANT_ID': 'test_id',
         'START_URL': 'https://sandbox.zarinpal.com/pg/v4/payment/request.json',
+        'PAY_URL': 'https://sandbox.zarinpal.com/pg/StartPay/',
     })
 
     order = OrderFactory()
@@ -118,6 +122,7 @@ def test_payment_start_missing_authority_keeps_request_reserved(
     monkeypatch.setattr(settings, 'ZARINPAL', {
         'MERCHANT_ID': 'test_id',
         'START_URL': 'https://sandbox.zarinpal.com/pg/v4/payment/request.json',
+        'PAY_URL': 'https://sandbox.zarinpal.com/pg/StartPay/',
     })
 
     order = OrderFactory()

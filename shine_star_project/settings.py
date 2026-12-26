@@ -42,6 +42,7 @@ ZARINPAL = {
     'MERCHANT_ID': env('ZARINPAL_MERCHANT_ID', default='').strip(),
     'START_URL': env('ZARINPAL_API_URL', default='').strip(),
     'VERIFY_URL': env('ZARINPAL_VERIFY_URL', default='').strip(),
+    'PAY_URL': env('ZARINPAL_PAY_URL', default='').strip(),
 }
 
 if not DEBUG:

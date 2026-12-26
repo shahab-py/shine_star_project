@@ -24,6 +24,7 @@ def payment_start(request, order_id):
     if (
         not settings.ZARINPAL["MERCHANT_ID"]
         or not settings.ZARINPAL["START_URL"]
+        or not settings.ZARINPAL.get("PAY_URL")
     ):
         logger.error("ZarinPal settings are incomplete.")
         messages.error(request, "درگاه پرداخت در حال حاضر در دسترس نیست.")
@@ -82,7 +83,7 @@ def payment_start(request, order_id):
     # اگر Authority قبلی وجود دارد، درخواست جدید نساز
     if existing_authority:
         return redirect(
-            f"https://sandbox.zarinpal.com/pg/StartPay/{existing_authority}"
+            f"{settings.ZARINPAL['PAY_URL'].rstrip('/')}/{existing_authority}"
         )
 
     # اگر درخواست دیگری در جریان است، منتظر بمان
@@ -271,7 +272,7 @@ def payment_start(request, order_id):
         )
 
     return redirect(
-        f"https://sandbox.zarinpal.com/pg/StartPay/{authority}"
+        f"{settings.ZARINPAL['PAY_URL'].rstrip('/')}/{authority}"
     )
 
 
