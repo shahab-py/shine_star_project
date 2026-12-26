@@ -99,29 +99,6 @@ class Order(models.Model):
         default='pending'
     )
 
-    shipping_tracking_code = models.CharField(
-    max_length=100,
-    blank=True,
-    verbose_name="کد رهگیری مرسوله"
-    )
-
-    shipped_at = models.DateTimeField(
-        null=True,
-        blank=True,
-        verbose_name="تاریخ ارسال"
-    )
-
-    delivered_at = models.DateTimeField(
-        null=True,
-        blank=True,
-        verbose_name="تاریخ تحویل"
-    )
-
-    admin_note = models.TextField(
-        blank=True,
-        verbose_name="یادداشت مدیر"
-    )
-
 
 class OrderItem(models.Model):
     order = models.ForeignKey(Order, related_name='items', on_delete=models.CASCADE)
@@ -144,3 +121,99 @@ class OrderItem(models.Model):
 
     def __str__(self):
         return f"{self.quantity} x {self.product.name}"
+
+
+class PaymentAttempt(models.Model):
+
+    GATEWAY_STATUS_CHOICES = [
+        ("pending", "در انتظار پاسخ درگاه"),
+        ("verified", "تأیید شده"),
+        ("rejected", "رد شده"),
+    ]
+
+    PROCESSING_STATUS_CHOICES = [
+        ("pending", "در انتظار ثبت نهایی"),
+        ("completed", "ثبت نهایی شده"),
+        ("review", "نیازمند بررسی"),
+    ]
+
+    order = models.ForeignKey(
+        Order,
+        related_name="payment_attempts",
+        on_delete=models.PROTECT,
+        verbose_name="سفارش",
+    )
+
+    authority = models.CharField(
+        max_length=100,
+        blank=True,
+        default="",
+        verbose_name="شناسه پرداخت درگاه",
+    )
+
+    amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=0,
+        verbose_name="مبلغ پرداخت (تومان)",
+    )
+
+    gateway_status = models.CharField(
+        max_length=20,
+        choices=GATEWAY_STATUS_CHOICES,
+        default="pending",
+        db_index=True,
+        verbose_name="وضعیت درگاه",
+    )
+
+    processing_status = models.CharField(
+        max_length=20,
+        choices=PROCESSING_STATUS_CHOICES,
+        default="pending",
+        db_index=True,
+        verbose_name="وضعیت ثبت داخلی",
+    )
+
+    ref_id = models.CharField(
+        max_length=100,
+        blank=True,
+        default="",
+        verbose_name="شماره پیگیری",
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name="زمان ایجاد",
+    )
+
+    verified_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="زمان تأیید درگاه",
+    )
+
+    finalized_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="زمان ثبت نهایی",
+    )
+
+    error_message = models.TextField(
+        blank=True,
+        verbose_name="شرح خطا",
+    )
+
+    class Meta:
+        verbose_name = "تلاش پرداخت"
+        verbose_name_plural = "تلاش‌های پرداخت"
+        ordering = ["-created_at"]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["authority"],
+                condition=~models.Q(authority=""),
+                name="unique_nonempty_payment_authority",
+            ),
+        ]
+
+    def __str__(self):
+        return f"PaymentAttempt #{self.pk} - Order #{self.order_id}"

@@ -17,7 +17,7 @@ def test_payment_start_redirects_to_zarinpal(mock_post, client, monkeypatch):
         'PAY_URL': 'https://sandbox.zarinpal.com/pg/StartPay/',
     })
 
-    order = OrderFactory()
+    order = OrderFactory(total_price=1000)
     client.force_login(order.user)
     
     mock_response = MagicMock()
@@ -53,7 +53,7 @@ def test_payment_start_timeout_keeps_request_reserved(
         'PAY_URL': 'https://sandbox.zarinpal.com/pg/StartPay/',
     })
 
-    order = OrderFactory()
+    order = OrderFactory(total_price=1000)
     client.force_login(order.user)
 
     mock_post.side_effect = requests.Timeout(
@@ -87,7 +87,7 @@ def test_payment_start_explicit_rejection_releases_reservation(
         'PAY_URL': 'https://sandbox.zarinpal.com/pg/StartPay/',
     })
 
-    order = OrderFactory()
+    order = OrderFactory(total_price=1000)
     client.force_login(order.user)
 
     mock_response = MagicMock()
@@ -125,7 +125,7 @@ def test_payment_start_missing_authority_keeps_request_reserved(
         'PAY_URL': 'https://sandbox.zarinpal.com/pg/StartPay/',
     })
 
-    order = OrderFactory()
+    order = OrderFactory(total_price=1000)
     client.force_login(order.user)
 
     mock_response = MagicMock()

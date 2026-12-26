@@ -1,6 +1,10 @@
 import logging
 import requests
-from .services import cancel_order
+from .services import (
+    cancel_order,
+    create_payment_attempt,
+    save_payment_authority,
+)
 from decimal import Decimal
 from django.shortcuts import render, redirect, get_object_or_404
 from django.db import transaction
@@ -10,7 +14,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.views import View
 from django.http import HttpResponseRedirect
-from .models import Order, OrderItem
+from .models import Order, OrderItem, PaymentAttempt
 from shop.models import Product
 from django.conf import settings
 from django.utils import timezone
@@ -27,72 +31,34 @@ def payment_start(request, order_id):
         or not settings.ZARINPAL.get("PAY_URL")
     ):
         logger.error("ZarinPal settings are incomplete.")
-        messages.error(request, "درگاه پرداخت در حال حاضر در دسترس نیست.")
+        messages.error(
+            request,
+            "درگاه پرداخت در حال حاضر در دسترس نیست.",
+        )
         return redirect("shop:product_list")
 
     reservation_time = timezone.now()
-    existing_authority = None
-    request_in_progress = False
 
-    # مرحله اول: رزرو سفارش در یک تراکنش کوتاه
-    with transaction.atomic():
-        accessible_order = get_accessible_order(request, order_id)
+    accessible_order = get_accessible_order(request, order_id)
 
-        order = get_object_or_404(
-            Order.objects.select_for_update(),
-            id=accessible_order.pk,
-        )
-        if order.paid or order.status == "paid":
-            messages.info(request, "این سفارش قبلاً پرداخت شده است.")
-            return redirect(
-                "orders:order_success",
-                order_id=order.id,
-            )
-
-        if (
-            order.status != "pending"
-            or order.expires_at <= timezone.now()
-        ):
-            if order.status == "pending":
-                order.status = "expired"
-                order.save(update_fields=["status"])
-
-            messages.error(
-                request,
-                "مهلت پرداخت این سفارش به پایان رسیده است.",
-            )
-            return redirect("shop:product_list")
-
-        if order.payment_authority:
-            existing_authority = order.payment_authority
-
-        elif order.payment_request_started_at:
-            request_in_progress = True
-
-        else:
-            order.payment_request_started_at = reservation_time
-            order.save(update_fields=["payment_request_started_at"])
-
-        order_data = {
-            "id": order.id,
-            "amount": int(order.total_price),
-            "phone_number": order.phone_number,
-            "email": order.email,
-        }
-
-    # اگر Authority قبلی وجود دارد، درخواست جدید نساز
-    if existing_authority:
-        return redirect(
-            f"{settings.ZARINPAL['PAY_URL'].rstrip('/')}/{existing_authority}"
+    try:
+        attempt = create_payment_attempt(
+            order_id=accessible_order.id,
+            reservation_time=reservation_time,
         )
 
-    # اگر درخواست دیگری در جریان است، منتظر بمان
-    if request_in_progress:
-        messages.info(
-            request,
-            "درخواست پرداخت این سفارش در حال بررسی است.",
-        )
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages))
         return redirect("shop:product_list")
+
+    order = attempt.order
+
+    order_data = {
+        "id": order.id,
+        "amount": int(attempt.amount),
+        "phone_number": order.phone_number,
+        "email": order.email,
+    }
 
     callback_url = request.build_absolute_uri(
         reverse(
@@ -113,13 +79,14 @@ def payment_start(request, order_id):
         },
     }
 
-    # مرحله دوم: ارتباط با درگاه، خارج از تراکنش دیتابیس
+    # ارتباط با درگاه خارج از تراکنش دیتابیس
     try:
         response = requests.post(
             settings.ZARINPAL["START_URL"],
             json=payload,
             timeout=15,
         )
+
         if not response.ok:
             logger.error(
                 "ZarinPal response: status=%s body=%s",
@@ -137,11 +104,11 @@ def payment_start(request, order_id):
         )
         messages.error(
             request,
-            "وضعیت درخواست پرداخت مشخص نیست. لطفاً دوباره درخواست ندهید.",
+            "وضعیت درخواست پرداخت مشخص نیست. "
+            "لطفاً درخواست پرداخت جدید ایجاد نکنید.",
         )
         return redirect("shop:product_list")
 
-    # بررسی ساختار پاسخ دریافتی از درگاه
     if not isinstance(result, dict):
         logger.error(
             "Unexpected ZarinPal response type for order %s: %s",
@@ -150,7 +117,8 @@ def payment_start(request, order_id):
         )
         messages.error(
             request,
-            "پاسخ درگاه قابل تشخیص نیست. لطفاً دوباره درخواست پرداخت ندهید.",
+            "پاسخ درگاه قابل تشخیص نیست. "
+            "وضعیت درخواست نیازمند بررسی است.",
         )
         return redirect("shop:product_list")
 
@@ -163,7 +131,8 @@ def payment_start(request, order_id):
         )
         messages.error(
             request,
-            "پاسخ درگاه قابل تشخیص نیست. لطفاً دوباره درخواست پرداخت ندهید.",
+            "پاسخ درگاه قابل تشخیص نیست. "
+            "وضعیت درخواست نیازمند بررسی است.",
         )
         return redirect("shop:product_list")
 
@@ -183,10 +152,11 @@ def payment_start(request, order_id):
         )
         messages.error(
             request,
-            "پاسخ درگاه ناقص است. لطفاً دوباره درخواست پرداخت ندهید.",
+            "پاسخ درگاه ناقص است. وضعیت درخواست نیازمند بررسی است.",
         )
         return redirect("shop:product_list")
 
+    # بررسی رد صریح درخواست توسط درگاه
     if code != 100:
         errors = result.get("errors")
 
@@ -206,21 +176,33 @@ def payment_start(request, order_id):
             messages.error(
                 request,
                 "وضعیت درخواست پرداخت مشخص نیست. "
-                "لطفاً دوباره درخواست ندهید.",
+                "درخواست جدید ایجاد نکنید.",
             )
             return redirect("shop:product_list")
 
-        logger.warning(
-            "ZarinPal explicitly rejected payment request "
-            "for order %s: %s",
-            order_data["id"],
-            errors,
-        )
-
+        # رد صریح: تلاش پرداخت رد می‌شود و رزرو آزاد می‌شود.
         with transaction.atomic():
-            locked_order = get_object_or_404(
-                Order.objects.select_for_update(),
-                id=order_data["id"],
+            locked_attempt = (
+                PaymentAttempt.objects
+                .select_for_update()
+                .get(id=attempt.id)
+            )
+
+            locked_order = (
+                Order.objects
+                .select_for_update()
+                .get(id=order_data["id"])
+            )
+
+            locked_attempt.gateway_status = "rejected"
+            locked_attempt.error_message = (
+                str(errors.get("message"))[:500]
+            )
+            locked_attempt.save(
+                update_fields=[
+                    "gateway_status",
+                    "error_message",
+                ]
             )
 
             if (
@@ -232,49 +214,55 @@ def payment_start(request, order_id):
                     update_fields=["payment_request_started_at"]
                 )
 
+        logger.warning(
+            "ZarinPal explicitly rejected payment request "
+            "for order %s: %s",
+            order_data["id"],
+            errors,
+        )
+
         messages.error(
             request,
             "درخواست پرداخت از طرف درگاه پذیرفته نشد.",
         )
         return redirect("shop:product_list")
 
-    # مرحله سوم: ذخیره Authority در یک تراکنش کوتاه
-    with transaction.atomic():
-        locked_order = get_object_or_404(
-            Order.objects.select_for_update(),
-            id=order_data["id"],
+    # ذخیره Authority از طریق سرویس پرداخت
+    try:
+        save_payment_authority(
+            attempt_id=attempt.id,
+            authority=authority,
+            reservation_time=reservation_time,
         )
 
-        if (
-            locked_order.payment_request_started_at != reservation_time
-            or locked_order.status != "pending"
-            or locked_order.expires_at <= timezone.now()
-        ):
-            logger.error(
-                "Payment state changed while requesting authority "
-                "for order %s",
-                locked_order.id,
-            )
-            messages.error(
-                request,
-                "وضعیت سفارش تغییر کرده است؛ پرداخت را ادامه ندهید.",
-            )
-            return redirect("shop:product_list")
-
-        locked_order.payment_authority = authority
-        locked_order.payment_request_started_at = None
-
-        locked_order.save(
-            update_fields=[
-                "payment_authority",
-                "payment_request_started_at",
-            ]
+    except ValidationError as exc:
+        logger.exception(
+            "Could not save payment authority for order %s",
+            order_data["id"],
         )
+        messages.error(
+            request,
+            "ذخیره اطلاعات پرداخت انجام نشد. "
+            "سفارش نیازمند بررسی است.",
+        )
+        return redirect("shop:product_list")
+
+    except Exception:
+        logger.exception(
+            "Unexpected error while saving payment authority "
+            "for order %s",
+            order_data["id"],
+        )
+        messages.error(
+            request,
+            "خطای غیرمنتظره در ثبت اطلاعات پرداخت رخ داد. "
+            "سفارش نیازمند بررسی است.",
+        )
+        return redirect("shop:product_list")
 
     return redirect(
         f"{settings.ZARINPAL['PAY_URL'].rstrip('/')}/{authority}"
     )
-
 
 def payment_verify(request, order_id):
     authority = request.GET.get("Authority", "").strip()
