@@ -17,12 +17,15 @@ class CustomUserAdmin(JalaliDateAdminMixin, UserAdmin):
         'is_verified',
         'is_premium',
         'is_staff',
+        'is_superuser',
         'is_active',
     )
+
     list_filter = (
         'is_verified',
         'is_premium',
         'is_staff',
+        'is_superuser',
         'is_active',
         'groups',
     )

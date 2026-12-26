@@ -10,7 +10,7 @@ from orders.models import Order
 from shop.models import ProductLike
 from .otp_services import verify_otp, issue_otp
 from django.views.decorators.http import require_POST
-
+from django.db import transaction
 
 def register_view(request):
     if request.method == 'POST':
@@ -79,16 +79,18 @@ def verify_phone_view(request):
     if request.method == 'POST':
         code = request.POST.get('code', '').strip()
 
-        if verify_otp(user, code):
-            user.is_verified = True
-            user.save(update_fields=['is_verified'])
+        with transaction.atomic():
+            is_valid = verify_otp(user, code)
 
+            if is_valid:
+                user.is_verified = True
+                user.save(update_fields=['is_verified'])
+
+        if is_valid:
             request.session.pop('pending_verification_user_id', None)
-
             login(request, user)
             messages.success(request, "شماره موبایل با موفقیت تأیید شد.")
             return redirect('shop:home')
-
         messages.error(request, "کد تأیید نامعتبر یا منقضی شده است.")
 
     return render(
@@ -188,7 +190,7 @@ def profile_edit_view(request):
         form = UserUpdateForm(instance=request.user)
     
     return render(request, 'accounts/profile_edit.html', {'form': form})
-
+@require_POST
 def custom_logout(request):
     logout(request)
     messages.success(request, "با موفقیت خارج شدید.")

@@ -14,3 +14,6 @@ venv/
 report.py
 *.bak
 *.bak2
+
+# Database backups
+*.dump
