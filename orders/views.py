@@ -4,6 +4,8 @@ from .services import (
     cancel_order,
     create_payment_attempt,
     save_payment_authority,
+    record_gateway_verification,
+    finalize_payment_attempt,
 )
 from decimal import Decimal
 from django.shortcuts import render, redirect, get_object_or_404
@@ -264,6 +266,7 @@ def payment_start(request, order_id):
         f"{settings.ZARINPAL['PAY_URL'].rstrip('/')}/{authority}"
     )
 
+
 def payment_verify(request, order_id):
     authority = request.GET.get("Authority", "").strip()
     status = request.GET.get("Status", "").strip()
@@ -350,86 +353,23 @@ def payment_verify(request, order_id):
         return redirect("shop:product_list")
 
     try:
-        with transaction.atomic():
-            locked_order = Order.objects.select_for_update().get(
-                id=order_id
-            )
+        record_gateway_verification(
+            order_id=order.id,
+            authority=authority,
+            ref_id=ref_id,
+        )
 
-            if locked_order.payment_authority != authority:
-                raise ValueError("Payment authority mismatch.")
+        attempt = PaymentAttempt.objects.get(
+            order_id=order.id,
+            authority=authority,
+        )
 
-            if locked_order.paid:
-                return redirect(
-                    "orders:order_success",
-                    order_id=locked_order.id,
-                )
+        attempt = finalize_payment_attempt(attempt.id)
 
-            if locked_order.status not in ("pending", "expired"):
-                raise ValueError("Order status is not eligible for payment.")
-
-            items = list(
-                locked_order.items.all().order_by("product_id")
-            )
-            if not items:
-                raise ValueError("Cannot finalize payment for an empty order.")
-
-            product_ids = sorted({
-                item.product_id for item in items
-            })
-
-            locked_products = {
-                product.id: product
-                for product in Product.objects.select_for_update()
-                .filter(id__in=product_ids)
-                .order_by("id")
-            }
-
-            insufficient_stock = []
-
-            for item in items:
-                product = locked_products.get(item.product_id)
-
-                if product is None:
-                    insufficient_stock.append(
-                        f"محصول حذف‌شده با شناسه {item.product_id}"
-                    )
-                    continue
-
-                if product.stock < item.quantity:
-                    insufficient_stock.append(product.name)
-
-            locked_order.paid = True
-            locked_order.payment_ref_id = str(ref_id).strip()
-
-            if insufficient_stock:
-                locked_order.status = "payment_review"
-
-                logger.warning(
-                    "Payment confirmed but order %s requires review. "
-                    "Insufficient stock: %s",
-                    locked_order.id,
-                    ", ".join(insufficient_stock),
-                )
-
-            else:
-                for item in items:
-                    product = locked_products[item.product_id]
-                    product.decrease_stock(item.quantity)
-
-                locked_order.status = "paid"
-
-            locked_order.save(
-                update_fields=[
-                    "paid",
-                    "status",
-                    "payment_ref_id",
-                ]
-            )
-
-    except (ValidationError, ValueError) as exc:
+    except (ValidationError, PaymentAttempt.DoesNotExist) as exc:
         logger.exception(
             "Could not finalize payment for order %s: %s",
-            order_id,
+            order.id,
             str(exc),
         )
         messages.error(
@@ -438,21 +378,18 @@ def payment_verify(request, order_id):
         )
         return redirect("shop:product_list")
 
-    if insufficient_stock:
+    if attempt.processing_status == "review":
         messages.warning(
             request,
-            "پرداخت تأیید شد، اما سفارش به دلیل کمبود موجودی نیازمند بررسی است.",
+            "پرداخت تأیید شد، اما سفارش نیازمند بررسی است.",
         )
     else:
         messages.success(request, "پرداخت با موفقیت تأیید شد.")
 
     return redirect(
         "orders:order_success",
-        order_id=order_id,
+        order_id=order.id,
     )
-
-
-
 def order_success(request, order_id):
     order = get_accessible_order(request, order_id)
     return render(request, 'orders/order_success.html', {'order': order})

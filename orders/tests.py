@@ -4,7 +4,7 @@ from django.conf import settings
 from unittest.mock import patch, MagicMock
 from django.urls import reverse
 from .factories import OrderFactory, ProductFactory
-from orders.models import Order, OrderItem
+from orders.models import Order, OrderItem, PaymentAttempt
 from orders.views import payment_verify
 
 @pytest.mark.django_db
@@ -169,6 +169,15 @@ def test_payment_verify_success(mock_post, client, monkeypatch):
         price_at_purchase=100,
         quantity=1,
 )
+
+    order.total_price = 3000
+    order.save(update_fields=["total_price"])
+
+    PaymentAttempt.objects.create(
+        order=order,
+        authority=order.payment_authority,
+        amount=order.total_price,
+    )
 
     mock_response = MagicMock()
     mock_response.raise_for_status.return_value = None
@@ -344,6 +353,12 @@ def test_payment_verify_accepts_code_101(
     order.total_price = 100
     order.save(update_fields=["total_price"])
 
+    PaymentAttempt.objects.create(
+        order=order,
+        authority=order.payment_authority,
+        amount=order.total_price,
+)
+
     mock_response = MagicMock()
     mock_response.raise_for_status.return_value = None
     mock_response.json.return_value = {
@@ -407,7 +422,13 @@ class TestPaymentWorkflow:
         )
 
         order.total_price = 3000
-        order.save()
+        order.save(update_fields=["total_price"])
+
+        PaymentAttempt.objects.create(
+            order=order,
+            authority=order.payment_authority,
+            amount=order.total_price,
+        )
 
         mock_response = MagicMock()
         mock_response.raise_for_status.return_value = None
@@ -470,6 +491,12 @@ class TestPaymentWorkflow:
             quantity=3,
         )
 
+        PaymentAttempt.objects.create(
+            order=order,
+            authority=order.payment_authority,
+            amount=order.total_price,
+        )
+
         mock_response = MagicMock()
         mock_response.raise_for_status.return_value = None
         mock_response.json.return_value = {
@@ -520,6 +547,13 @@ class TestPaymentWorkflow:
         OrderItem.objects.create(order=order, product=product, price_at_purchase=100, quantity=2)
         order.total_price = 200
         order.save()
+
+        
+        PaymentAttempt.objects.create(
+            order=order,
+            authority=order.payment_authority,
+            amount=order.total_price,
+        )
 
         mock_response = MagicMock()
         mock_response.raise_for_status.return_value = None
@@ -597,6 +631,12 @@ class TestPaymentWorkflow:
             quantity=2,
         )
 
+        PaymentAttempt.objects.create(
+            order=order,
+            authority=order.payment_authority,
+            amount=order.total_price,
+        )
+
         mock_response = MagicMock()
         mock_response.raise_for_status.return_value = None
         mock_response.json.return_value = {
@@ -659,6 +699,12 @@ class TestPaymentWorkflow:
             product=product,
             price_at_purchase=100,
             quantity=2,
+        )
+
+        PaymentAttempt.objects.create(
+            order=order,
+            authority=order.payment_authority,
+            amount=order.total_price,
         )
 
         mock_response = MagicMock()
